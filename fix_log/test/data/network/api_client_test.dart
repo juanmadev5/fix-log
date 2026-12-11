@@ -93,6 +93,28 @@ void main() {
     });
   });
 
+  group('given the connection fails at the HTTP client level', () {
+    group('when sending a request', () {
+      test('then throws a NETWORK_ERROR AppException', () async {
+        // Given
+        final client = ApiClient(
+          client: MockClient((_) => throw http.ClientException('closed')),
+        );
+
+        // When
+        final request = client.get(listUri);
+
+        // Then
+        await expectLater(
+          request,
+          throwsA(
+            isA<AppException>().having((e) => e.code, 'code', 'NETWORK_ERROR'),
+          ),
+        );
+      });
+    });
+  });
+
   group('given a previous response carried a correlation id', () {
     group('when sending the next request', () {
       test('then does not reuse that correlation id', () async {

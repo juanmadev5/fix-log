@@ -95,6 +95,9 @@ class ApiClient {
     } on HttpException catch (error) {
       appLogger.w('Network request failed: $error');
       throw const AppException('No network connection', code: 'NETWORK_ERROR');
+    } on http.ClientException catch (error) {
+      appLogger.w('Network request failed: $error');
+      throw const AppException('No network connection', code: 'NETWORK_ERROR');
     }
 
     _validateResponse(response);
