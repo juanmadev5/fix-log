@@ -6,14 +6,15 @@ This file is the entry point for any agent working in this repository. It doesn'
 
 Two independent projects in one repo:
 
-- **`fix-log-api/`** — backend, ASP.NET Core 10, Clean Architecture.
+- **`fix-log-api/`** — backend, ASP.NET Core 10. The existing implementation uses Clean Architecture. Follow the [vertical slice conventions](docs/backend-architecture.md#vertical-slice-architecture) for new or migrated features.
 - **`fix_log/`** — frontend, Flutter (Windows, Linux, Android, iOS), UI/Domain/Data (MVVM).
 
 ## Reading order
 
 1. **[docs/engineering-principles.md](docs/engineering-principles.md)** — naming, DRY/SOLID, comments, magic values, definition of done, scope discipline, ask-vs-assume. Applies to both projects.
 2. **[docs/git-conventions.md](docs/git-conventions.md)**, **[docs/dependency-management.md](docs/dependency-management.md)**, **[docs/testing.md](docs/testing.md)**, **[docs/error-handling.md](docs/error-handling.md)**, **[docs/code-review.md](docs/code-review.md)** — cross-cutting rules, each with a backend and a frontend section where the mechanism differs.
-3. Whichever side the task touches:
+3. For packaging and setup, follow [Docker](docs/docker.md) and [README conventions](docs/readme-conventions.md). For Flutter UI changes, also read [responsive design](docs/responsive-design.md).
+4. Whichever side the task touches:
    - Backend: **[docs/backend-architecture.md](docs/backend-architecture.md)**, **[docs/backend-coding-standards.md](docs/backend-coding-standards.md)**, **[docs/backend-sources.md](docs/backend-sources.md)**.
    - Frontend: **[docs/frontend-architecture.md](docs/frontend-architecture.md)**, **[docs/frontend-coding-standards.md](docs/frontend-coding-standards.md)**, **[docs/frontend-sources.md](docs/frontend-sources.md)**.
 

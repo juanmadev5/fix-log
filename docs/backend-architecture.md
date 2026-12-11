@@ -4,50 +4,97 @@ tags: [backend, aspnet-core, architecture]
 
 # Backend Architecture — ASP.NET Core
 
-## Clean Architecture
+## Vertical Slice Architecture
 
-Four separate `.csproj` projects, dependencies pointing inward:
 
-```text
-Api  →  Infrastructure  →  Application  →  Domain
-```
+Organize code by feature and then by operation. Keep a small feature together until separate operation folders make it easier to navigate. See the [project layout](#project-structure) for an example.
 
-- **`Domain`** — entities (`Customer`, `Expense`, `Report`, `User`), repository interfaces, domain exceptions (`NotFoundAppException`, `ConflictAppException`, `InvalidCredentialsException`, `ValidationFailedException`). No framework/package dependency — a pure class library.
-- **`Application`** — use cases (`AuthService`, `CustomerService`, `ExpenseService`, `ReportService`), DTOs, FluentValidation validators, typed options (`JwtSettings`, `BcryptSettings`), the shared pagination envelope. References `Domain` only.
-- **`Infrastructure`** — `AppDbContext`, EF Core Fluent API configurations, repository implementations, embedded DbUp migration scripts. References `Application` and `Domain`.
-- **`Api`** — the only executable/publishable project: controllers, `Program.cs` (DI composition), middleware (`GlobalExceptionHandler`, `CorrelationIdMiddleware`). References all three layers above.
+- A feature controller handles routing, binding and HTTP status codes. Inject the operation it calls through the constructor.
+- Keep the operation, its request and response DTOs, and any operation-specific validation or mapping together. An operation can use `AppDbContext` directly. Use an interface when a consumer needs a meaningful boundary, such as a payment provider.
+- Put rules shared by operations on the feature model. For example, test whether an order can be cancelled directly on the order without starting an HTTP server or database. Exercise database queries and writes in integration tests.
+- Keep types used by several operations in their feature. Move a contract or infrastructure component into a shared location when several features actually use it.
 
-This physical separation (separate `.csproj`s, not just folders) is what makes the dependency direction impossible to break by accident — `Domain` cannot compile if something tries to make it reference EF Core or ASP.NET Core, because its `.csproj` carries no such reference.
-
-## General principles
-
-- **Dependency direction**: business/domain logic never depends on frameworks or infrastructure details. Infrastructure implements interfaces defined by the layer that needs them.
+- **Wrap external systems behind a boundary**: never let an external API's, payment gateway's, or third-party SDK's own field names, shapes, or error codes leak past the layer that talks to it. Define a model this app owns and convert at the edge — if the external service changes its contract, only the conversion code changes, not every consumer across the app.
 
 ```csharp
-// Bad — Application depends on a concrete infrastructure type
-public class ReportService
-{
-    private readonly ReportRepository _repository; // concrete EF Core class
-    public ReportService(ReportRepository repository) => _repository = repository;
-}
+  // Bad — the payment provider's response shape leaks into application code
+  public class OrderService
+  {
+      public async Task ConfirmPaymentAsync(Guid orderId)
+      {
+          var response = await _stripeClient.GetPaymentIntentAsync(orderId.ToString());
+          if (response.status == "succeeded") { /* ... */ } // provider's own field/values
+      }
+  }
 
-// Good — Application depends on an abstraction it owns; Infrastructure implements it
-public interface IReportRepository
-{
-    Task<Report?> GetByIdAsync(Guid id, Guid userId);
-}
+  // Good — a boundary converts the provider's shape into a type this app owns
+  public interface IPaymentGateway
+  {
+      Task<PaymentResult> GetPaymentResultAsync(Guid orderId);
+  }
 
-public class ReportService
-{
-    private readonly IReportRepository _repository;
-    public ReportService(IReportRepository repository) => _repository = repository;
-}
+  public class StripePaymentGateway : IPaymentGateway
+  {
+      public async Task<PaymentResult> GetPaymentResultAsync(Guid orderId)
+      {
+          var response = await _stripeClient.GetPaymentIntentAsync(orderId.ToString());
+          return response.status switch
+          {
+              "succeeded" => PaymentResult.Succeeded,
+              "requires_payment_method" => PaymentResult.Failed,
+              _ => PaymentResult.Pending,
+          };
+      }
+  }
 ```
 
-- **Always depend on an interface, from the first implementation** — testability alone justifies it. Applies at every layer boundary, no carve-out for "there's only one implementation today."
-- **Wrap external systems behind a boundary**: nothing outside `Infrastructure` sees an external system's own field names/shapes. If a payment gateway or external API is ever added, define a model this app owns and convert at the edge.
-- **Make invalid states unrepresentable** where practical: prefer a type that can't hold an invalid combination over a nullable field every consumer has to null-check.
-- **Consistency within the project beats a "better" pattern mid-stream**: every feature (`Customer`, `Expense`, `Report`, `Auth`) follows the same `Domain`/`Application`/`Infrastructure`/`Api` split.
+- **Make invalid states unrepresentable**: design types so a value that shouldn't exist can't be constructed, instead of relying on runtime checks scattered across the app. If a field is only meaningful once an order is paid, model a dedicated `PaidOrder` where that field is non-nullable, instead of a nullable field on `Order` that every consumer has to null-check and guess about.
+
+```csharp
+  // Bad — PaidAt is nullable on every Order, every consumer must guess/null-check
+  public class Order
+  {
+      public OrderStatus Status { get; set; }
+      public DateTime? PaidAt { get; set; }
+  }
+
+  // Good — a paid order is its own type where PaidAt is guaranteed to exist
+  public record PendingOrder(Guid Id, IReadOnlyList<OrderItem> Items);
+  public record PaidOrder(Guid Id, IReadOnlyList<OrderItem> Items, DateTime PaidAt);
+```
+
+## Project structure
+
+
+Use [Vertical Slice Architecture](#vertical-slice-architecture) in one ASP.NET Core application project. Group endpoints by feature using Controllers with `[ApiController]` and attribute routing. For example, the orders feature owns its controller and entity. Its create and cancel operations each have their own folder as they grow.
+
+```text
+src/Api/
+  Api.csproj
+  Program.cs
+  Features/Orders/
+    OrdersController.cs
+    Order.cs
+    Create/
+      CreateOrder.cs
+      CreateOrderRequest.cs
+      CreateOrderResponse.cs
+    Cancel/
+      CancelOrder.cs
+  Persistence/AppDbContext.cs
+  db/migration/
+tests/Api.Tests/Features/Orders/Cancel/CancelOrderTests.cs
+```
+
+
+The current solution still has Api, Application, Domain and Infrastructure projects. The layout above guides new and migrated features. Preserve the published routes, payloads and migration history when moving an operation.
+
+## Configuration & secrets
+
+
+- `appsettings.json`, `appsettings.Development.json`, and any other environment-specific variant hold **real, environment-specific values** (connection strings, credentials, API keys) — they are never committed with those values in place, same as `.env` on the frontend (see [git-conventions](git-conventions.md)). Add them to `.gitignore`.
+- Instead, the backend project root has a **`README.md` documenting a template** for both `appsettings.json` and `appsettings.Development.json` — every key the app expects, with placeholder values (e.g. `"Default": "Host=localhost;Port=5432;Database=<db_name>;Username=<user>;Password=<password>"`) — so a new developer (or agent) can copy the template and fill in real local values without guessing the config's shape. See [readme-conventions](readme-conventions.md) for when a per-service README like this one is warranted.
+- This is the ASP.NET Core equivalent of the `.env`/`.env.example` pattern, adapted because JSON config here is layered across two files rather than one — a README is what documents the combined shape, since there isn't a single `.example` file that covers both.
 
 ## API style — Controllers
 
@@ -82,6 +129,8 @@ Exposed via **Controllers** (`[ApiController]` + attribute routing) — never Mi
 
 ## REST API design
 
+Each operation defines its own request and response DTOs for HTTP bodies. Map explicitly and keep persistence entities internal. Route-only requests and 204 responses need no body DTO. Share pagination types, limits and query names in `Shared/Pagination/` across features.
+
 - URLs represent resources (nouns), never actions — `POST /api/v1/customer`, `DELETE /api/v1/customer/{id}`.
 - Plural-or-singular naming stays **consistent** across the whole API (this repo uses the singular resource segment — `customer`, `expense`, `report` — keep that consistent for any new resource).
 - `GET` read-only/idempotent/cacheable; `POST` create; `PUT` full replace; `DELETE` remove. Don't use `GET`/`PUT` for anything non-idempotent.
@@ -95,7 +144,7 @@ Exposed via **Controllers** (`[ApiController]` + attribute routing) — never Mi
 **Every endpoint must be documented via OpenAPI.**
 
 - **`Microsoft.AspNetCore.OpenApi`** (`AddOpenApi()` / `app.MapOpenApi()`) generates the document.
-- **Scalar** (`Scalar.AspNetCore`, `app.MapScalarApiReference()`) serves the interactive UI at `/scalar/v1`.
+- Use Swagger UI (`Swashbuckle.AspNetCore.SwaggerUI`) at `/swagger`. Configure `app.UseSwaggerUI(options => options.SwaggerEndpoint("../openapi/v1.json", "API v1"))` alongside `MapOpenApi()`. The current application still serves Scalar at `/scalar/v1`.
 - XML doc comments (`/// <summary>`) on every action, plus `[ProducesResponseType]` for every status the action can actually return:
 
 ```csharp
@@ -114,8 +163,8 @@ public async Task<IActionResult> Create(CreateReportRequest request) { ... }
 
 **Every endpoint is versioned via the URL path (`/api/v1/...`).**
 
-- **`Asp.Versioning.Mvc`** + **`Asp.Versioning.Mvc.ApiExplorer`** — already wired in `Program.cs`. `[ApiVersion("1.0")]` on the controller, `[Route("api/v{version:apiVersion}/[controller]")]`.
-- `AddApiExplorer(options => options.SubstituteApiVersionInUrl = true)` is required — without it the OpenAPI doc keeps the literal `{version}` placeholder instead of the resolved segment.
+- Put the major version directly in the controller route, e.g. `[Route("api/v1/report")]`. Existing controllers resolve v1 through Asp.Versioning. Keep their public URLs compatible.
+
 - Additive changes (new optional field, new endpoint) ship on the existing version. A breaking change (removed/renamed field, changed status code/semantics) bumps the major segment (`v1` → `v2`), keeping `v1` alive until clients migrate.
 
 ## Authentication & authorization
@@ -133,6 +182,15 @@ public async Task<IActionResult> Create(CreateReportRequest request) { ... }
   - Embedded as assembly resources in `Infrastructure.csproj`, applied at startup gated by `RunMigrations`, wrapped in a Postgres advisory lock (already implemented in `Program.cs` with key `851201`) so concurrent replicas don't race.
   - EF Core's Fluent API configuration describes the schema the SQL scripts already created — it never generates one.
 
+### Transactions in feature operations
+The operation that coordinates a business change owns the save. For example, `CreateOrder` updates a tracked product's stock and adds the order using the same `AppDbContext`, then calls `SaveChangesAsync(ct)` once. Helpers stage their changes on that context and leave the save to the caller. A read-only operation needs no save.
+
+EF Core wraps the writes from that save in one transaction. If inserting the order fails, the stock update rolls back too. Reads performed before the save are outside its automatic transaction, so stock reservations under concurrent requests also need concurrency control.
+
+When an operation requires multiple saves that must succeed together, open a transaction with `await using` and `BeginTransactionAsync(ct)` before the first save. Call `CommitAsync(ct)` only after the final save succeeds. If an exception exits the scope before commit, disposing the transaction rolls it back.
+
+In the feature layout, embed DbUp scripts from `db/migration/` in the API assembly and pass that assembly to DbUp.
+
 ## Caching
 
 No cache is in use yet. If one is introduced: **Redis** (`Microsoft.Extensions.Caching.StackExchangeRedis` / `IDistributedCache`), every entry with an explicit TTL, never a replacement for Postgres as the system of record.
@@ -143,7 +201,7 @@ No cache is in use yet. If one is introduced: **Redis** (`Microsoft.Extensions.C
 
 ## Request flow
 
-No mediator library. Controllers inject `Application` services directly via constructor injection — ASP.NET Core's own DI container, no external library.
+No mediator library. Feature controllers inject operations directly via constructor injection — ASP.NET Core's own DI container, no external library.
 
 ## Rate limiting
 

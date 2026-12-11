@@ -13,7 +13,7 @@ How a test is written once it's warranted — *when* a test is mandatory is in [
 
 ## Mocking policy
 
-- **Mock every injected dependency in a unit test** — repositories, services, external clients, clock/time providers. A unit test never touches a real database, network call, or filesystem.
+- **Use test doubles for dependencies that require isolation** — repositories, services, external clients, clock/time providers. A unit test never touches a real database, network call, or filesystem.
 - Integration tests are the ones that exercise real infrastructure — they trade mock isolation for confidence that the actual EF Core mapping and DbUp-applied Postgres schema behave correctly. Don't mix the two styles in the same test class.
 - Widget tests assert on what the user actually sees (rendered text, roles) for a given state — never on private state/internal fields a refactor could change without changing behavior.
 
@@ -44,7 +44,26 @@ public async Task Given_ReportBelongsToAnotherUser_When_GetById_Then_ThrowsNotFo
 }
 ```
 
-- Constructor-injected dependencies are mocked with Moq. Integration tests verify the actual EF Core mapping and DbUp-applied schema against real Postgres via Testcontainers.
+## Mocking
+
+- Use Moq for dependencies that need a test double, such as an external payment gateway.
+
+## Tests by feature and operation
+
+Mirror the feature layout in the test suite. For example, put the create-order persistence scenarios in `tests/Api.Tests/Features/Orders/Create/CreateOrderIntegrationTests.cs`.
+
+- Exercise business rules directly with xUnit. Given five units in stock, reserving six should fail and leave five available.
+- Exercise the HTTP contract with an HTTP test client. POST a create-order request to `/api/v1/orders` and assert the 201 status and the fields in the public response.
+- Exercise atomic writes through the real operation. Apply DbUp migrations to the Testcontainers PostgreSQL database. Resolve the real operation and its AppDbContext in a fresh service scope.
+
+For example, given a unique order reference, commit a product with five units and an existing order with reference `ORD-001` as setup. Run each scenario from this initial state:
+
+| Operation | Expected persisted state |
+|---|---|
+| Create `ORD-002` for two units. | Stock is three and the new order exists. |
+| Create another `ORD-001` for two units. Assert that the database rejects the duplicate reference during save or commit. | Stock is five and exactly one order has reference `ORD-001`. |
+
+Dispose the operation's scope and query through a new AppDbContext so the assertions read persisted values. To exercise rollback of an earlier write specifically, use a failure that occurs after that write has reached the database. An ORM may issue the failing insert first, in which case the duplicate-reference scenario verifies the final state without exercising that ordering.
 
 ## Frontend (Flutter)
 

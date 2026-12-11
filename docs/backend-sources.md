@@ -30,7 +30,11 @@ Curated index of this stack's official documentation — consult these first. On
 - Overview: <https://learn.microsoft.com/aspnet/core/fundamentals/openapi/overview>
 - Generate OpenAPI documents: <https://learn.microsoft.com/aspnet/core/fundamentals/openapi/aspnetcore-openapi>
 
-## Scalar
+## Swagger UI
+
+- Swagger UI middleware for ASP.NET Core: <https://github.com/domaindrivendev/Swashbuckle.AspNetCore#swashbuckleaspnetcoreswaggerui>
+
+## Scalar (current implementation)
 
 - ASP.NET Core integration: <https://guides.scalar.com/scalar/scalar-api-references/net-integration>
 

@@ -55,7 +55,11 @@ At minimum, check for:
 - Only non-blocking comments left → approve, comments optional to address.
 - Nothing outstanding → approve.
 
+Flag nested ternaries, compound ternary conditions and branches that call functions. Comments should explain the decision directly and omit references to project documents or tickets.
+
 ## Backend (ASP.NET Core)
+
+Check that each operation uses its own HTTP body DTOs and that persistence entities stay internal.
 
 **Performance**: N+1 EF Core queries, unnecessary allocations, unpaginated large payloads.
 

@@ -41,13 +41,13 @@ Applied together with DRY, not instead of it.
 - **Open/Closed**: extend behavior by adding new code (a new validator, a new repository implementation, a new Cubit state), not by modifying working code to special-case a new scenario.
 - **Liskov Substitution**: an implementation must be usable anywhere its interface is expected, with no caller type-checking or special-casing a concrete type.
 - **Interface Segregation**: prefer several small, focused interfaces over one large one (`ICustomerRepository`, not one `IRepository` god-interface).
-- **Dependency Inversion**: business logic (`Application` services, Flutter ViewModels/Use-Cases) depends on abstractions, never on concrete infrastructure. Every injected dependency gets an interface/abstract class from its first implementation — this is not premature abstraction, it's what makes the class unit-testable at all.
+- **Dependency inversion** applies at meaningful boundaries. Feature operations can use AppDbContext directly. Split responsibilities when they have distinct reasons to change.
 
 Apply these pragmatically: a guide for keeping code changeable, not a checklist to satisfy for its own sake. Don't split a class or add indirection with no real boundary or reason to change.
 
 ## Architecture
 
-- The default architecture for each side of this repo is fixed — Clean Architecture for the backend, UI/Domain/Data (MVVM) for Flutter — see [backend-architecture](backend-architecture.md) and [frontend-architecture](frontend-architecture.md). It is not a per-feature choice.
+- The default architecture for each side of this repo is fixed — Vertical Slice Architecture for the backend, UI/Domain/Data (MVVM) for Flutter — see [backend-architecture](backend-architecture.md) and [frontend-architecture](frontend-architecture.md). It is not a per-feature choice.
 - **Never create a folder that ends up empty.** A folder is added at the moment it gets its first real file, never pre-scaffolded "for later" — this applies to a backend layer's subfolder and to a Flutter feature's `domain/use_cases/` alike.
 - Don't pre-create a feature's full folder tree before there's a file to put in each one.
 
@@ -60,6 +60,14 @@ Apply these pragmatically: a guide for keeping code changeable, not a checklist 
   - Multi-step chains of higher-order functions (a `.Select().GroupBy().Aggregate()` or `.map().fold()` pipeline).
   - Generic/abstract code (complex generics, reflection, Strategy/Visitor-style patterns).
   - Rule of thumb: if describing what the function does in one sentence needs more than 2-3 chained steps, or the name doesn't communicate *how* it achieves its result, it qualifies. 1-3 lines, summarizing purpose and approach — never a line-by-line narration, and never a comment inside the function body for this case.
+
+- **Never point a comment at a project document** — no `// see docs/auth-flow.md`, `// per the PRD section 2`, `// per RFC-123`, ticket/issue IDs, or any other pointer to a README, spec, ADR, or ticket. Docs and tickets get renamed, moved, or closed; the reference rots silently and the reader can't tell. If a decision needs more context than a short why-comment captures, that context belongs in the PR description or commit message, never a pointer baked into the source.
+
+## Conditional expressions
+
+- Avoid the ternary operator except for the simplest case: a single, short condition assigning or returning one of two plain values or variables, with no nested ternary and no compound boolean logic embedded in the condition.
+- Once a ternary would embed a compound condition (`&&`/`||`), return something other than a plain literal/variable (a function call, a new object, a side effect), or chain/nest another ternary inside either branch, rewrite it as if/else (or the stack's equivalent) even though it's longer — the goal is a reader following the logic at a glance, not minimizing line count.
+- Never nest ternaries. A nested ternary is always rewritten as if/else-if/else, a switch/match, or extracted into a small, well-named function.
 
 ## Error handling
 
@@ -92,7 +100,7 @@ A task is never "done" just because it behaves correctly or compiles. Before con
 
 ## Ask vs. assume
 
-- **Ask, and don't proceed until answered**, when: the decision is business/domain-specific and not inferable from the existing code or this repository; multiple reasonable interpretations exist with materially different outcomes (breaking vs. additive API change, the shape of a data model). Check this `CLAUDE.md` and `/docs/` first — don't ask what's already documented there.
-- **Decide and proceed**, when: it's a routine implementation detail with one obviously-correct answer given the codebase's existing patterns; it's already resolved by a note in `/docs/` or `CLAUDE.md`.
+- **Ask, and don't proceed until answered**, when: the decision is business/domain-specific and not inferable from the existing code or this repository; multiple reasonable interpretations exist with materially different outcomes (breaking vs. additive API change, the shape of a data model). Check this `AGENTS.md` and `/docs/` first — don't ask what's already documented there.
+- **Decide and proceed**, when: it's a routine implementation detail with one obviously-correct answer given the codebase's existing patterns; it's already resolved by a note in `/docs/` or `AGENTS.md`.
 - **Never guess an API, method, or parameter** that hasn't been verified against real code or official documentation (see [backend-sources](backend-sources.md) / [frontend-sources](frontend-sources.md)).
 - If proceeding on a judgment call rather than asking, state the assumption explicitly instead of deciding silently.
