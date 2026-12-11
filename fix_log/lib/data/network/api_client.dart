@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -5,15 +6,17 @@ import 'package:http/http.dart' as http;
 
 import '../../core/logger.dart';
 import '../../domain/exceptions/app_exception.dart';
+import 'api_constants.dart';
 
 const _correlationIdHeader = 'X-Correlation-Id';
 
 class ApiClient {
-  ApiClient({http.Client? client}) : _client = client ?? http.Client();
+  ApiClient({http.Client? client, this._requestTimeout = defaultRequestTimeout})
+    : _client = client ?? http.Client();
 
   final http.Client _client;
+  final Duration _requestTimeout;
   String? _token;
-  String? _correlationId;
   void Function()? onUnauthorized;
 
   void setToken(String token) {
@@ -30,15 +33,37 @@ class ApiClient {
     if (_token != null) {
       headers['Authorization'] = 'Bearer $_token';
     }
-    if (_correlationId != null) {
-      headers[_correlationIdHeader] = _correlationId!;
-    }
 
     return headers;
   }
 
   Future<http.Response> get(Uri uri) {
     return _send(() => _client.get(uri, headers: _headers()));
+  }
+
+  /// Fetches every page of a paginated list endpoint and returns all items.
+  Future<List<Map<String, dynamic>>> getAllItems(Uri uri) async {
+    final items = <Map<String, dynamic>>[];
+    var page = 1;
+
+    while (true) {
+      final pageUri = uri.replace(
+        queryParameters: {
+          ...uri.queryParameters,
+          pageQueryName: '$page',
+          pageSizeQueryName: '$maxPageSize',
+        },
+      );
+      final response = await get(pageUri);
+      final body = jsonDecode(response.body) as Map<String, dynamic>;
+      final pageItems = (body['items'] as List<dynamic>)
+          .cast<Map<String, dynamic>>();
+      items.addAll(pageItems);
+
+      final totalPages = body['total_pages'] as int;
+      if (pageItems.isEmpty || page >= totalPages) return items;
+      page++;
+    }
   }
 
   Future<http.Response> post(Uri uri, Object body) {
@@ -60,11 +85,17 @@ class ApiClient {
   Future<http.Response> _send(Future<http.Response> Function() request) async {
     final http.Response response;
     try {
-      response = await request();
+      response = await request().timeout(_requestTimeout);
+    } on TimeoutException {
+      appLogger.w('Network request timed out after $_requestTimeout');
+      throw const AppException('Request timed out', code: 'TIMEOUT');
     } on SocketException catch (error) {
       appLogger.w('Network request failed: no connection ($error)');
       throw const AppException('No network connection', code: 'NETWORK_ERROR');
     } on HttpException catch (error) {
+      appLogger.w('Network request failed: $error');
+      throw const AppException('No network connection', code: 'NETWORK_ERROR');
+    } on http.ClientException catch (error) {
       appLogger.w('Network request failed: $error');
       throw const AppException('No network connection', code: 'NETWORK_ERROR');
     }
@@ -74,9 +105,6 @@ class ApiClient {
   }
 
   void _validateResponse(http.Response response) {
-    final correlationId = response.headers[_correlationIdHeader.toLowerCase()];
-    if (correlationId != null) _correlationId = correlationId;
-
     if (response.statusCode < 400) return;
 
     if (response.statusCode == 401) {
@@ -99,9 +127,10 @@ class ApiClient {
       }
     } catch (_) {}
 
+    final correlationId = response.headers[_correlationIdHeader.toLowerCase()];
     appLogger.w(
       'API request failed: ${response.request?.method} ${response.request?.url} '
-      '-> ${response.statusCode} $code (correlationId: $_correlationId)',
+      '-> ${response.statusCode} $code (correlationId: $correlationId)',
     );
 
     throw AppException(

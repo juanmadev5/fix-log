@@ -19,3 +19,10 @@ const String authRegisterPath = '/auth/register';
 const String customersPath = '/customer';
 const String expensesPath = '/expense';
 const String reportsPath = '/report';
+
+const String pageQueryName = 'page';
+const String pageSizeQueryName = 'page_size';
+// Mirrors PaginationDefaults.MaxPageSize on the API; larger values are clamped server-side.
+const int maxPageSize = 100;
+
+const Duration defaultRequestTimeout = Duration(seconds: 15);

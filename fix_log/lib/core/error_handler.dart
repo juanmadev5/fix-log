@@ -3,6 +3,7 @@ import '../ui/core/strings.dart';
 
 const _messagesByCode = {
   'NETWORK_ERROR': AppStrings.noConnection,
+  'TIMEOUT': AppStrings.requestTimeout,
   'EMAIL_ALREADY_REGISTERED': AppStrings.emailAlreadyRegistered,
   'INVALID_CREDENTIALS': AppStrings.invalidCredentials,
   'VALIDATION_FAILED': AppStrings.validationFailed,
@@ -27,6 +28,7 @@ String friendlyError(AppException error) {
   return switch (statusCode) {
     401 => AppStrings.sessionExpired,
     403 => AppStrings.forbiddenAction,
+    429 => AppStrings.tooManyRequests,
     _ => error.message.isNotEmpty ? error.message : AppStrings.unexpectedError,
   };
 }
