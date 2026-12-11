@@ -12,15 +12,10 @@ class CustomerRemoteDataSourceHttp implements CustomerRemoteDataSource {
 
   @override
   Future<List<Customer>> fetchCustomers() async {
-    final uri = Uri.parse(
-      '$fixLogApiBaseUrl$customersPath?page=1&page_size=100',
+    final items = await _client.getAllItems(
+      Uri.parse('$fixLogApiBaseUrl$customersPath'),
     );
-    final response = await _client.get(uri);
-    final body = jsonDecode(response.body) as Map<String, dynamic>;
-    final items = body['items'] as List<dynamic>;
-    return items
-        .map((item) => Customer.fromJson(item as Map<String, dynamic>))
-        .toList();
+    return items.map(Customer.fromJson).toList();
   }
 
   @override

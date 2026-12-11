@@ -12,15 +12,10 @@ class ExpenseRemoteDataSourceHttp implements ExpenseRemoteDataSource {
 
   @override
   Future<List<Expense>> fetchExpenses() async {
-    final uri = Uri.parse(
-      '$fixLogApiBaseUrl$expensesPath?page=1&page_size=100',
+    final items = await _client.getAllItems(
+      Uri.parse('$fixLogApiBaseUrl$expensesPath'),
     );
-    final response = await _client.get(uri);
-    final body = jsonDecode(response.body) as Map<String, dynamic>;
-    final items = body['items'] as List<dynamic>;
-    return items
-        .map((item) => Expense.fromJson(item as Map<String, dynamic>))
-        .toList();
+    return items.map(Expense.fromJson).toList();
   }
 
   @override

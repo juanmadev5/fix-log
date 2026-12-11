@@ -12,13 +12,10 @@ class ReportRemoteDataSourceHttp implements ReportRemoteDataSource {
 
   @override
   Future<List<Report>> fetchReports() async {
-    final uri = Uri.parse('$fixLogApiBaseUrl$reportsPath?page=1&page_size=100');
-    final response = await _client.get(uri);
-    final body = jsonDecode(response.body) as Map<String, dynamic>;
-    final items = body['items'] as List<dynamic>;
-    return items
-        .map((item) => Report.fromJson(item as Map<String, dynamic>))
-        .toList();
+    final items = await _client.getAllItems(
+      Uri.parse('$fixLogApiBaseUrl$reportsPath'),
+    );
+    return items.map(Report.fromJson).toList();
   }
 
   @override

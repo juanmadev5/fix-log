@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 
 import '../../core/logger.dart';
 import '../../domain/exceptions/app_exception.dart';
+import 'api_constants.dart';
 
 const _correlationIdHeader = 'X-Correlation-Id';
 
@@ -39,6 +40,31 @@ class ApiClient {
 
   Future<http.Response> get(Uri uri) {
     return _send(() => _client.get(uri, headers: _headers()));
+  }
+
+  /// Fetches every page of a paginated list endpoint and returns all items.
+  Future<List<Map<String, dynamic>>> getAllItems(Uri uri) async {
+    final items = <Map<String, dynamic>>[];
+    var page = 1;
+
+    while (true) {
+      final pageUri = uri.replace(
+        queryParameters: {
+          ...uri.queryParameters,
+          pageQueryName: '$page',
+          pageSizeQueryName: '$maxPageSize',
+        },
+      );
+      final response = await get(pageUri);
+      final body = jsonDecode(response.body) as Map<String, dynamic>;
+      final pageItems = (body['items'] as List<dynamic>)
+          .cast<Map<String, dynamic>>();
+      items.addAll(pageItems);
+
+      final totalPages = body['total_pages'] as int;
+      if (pageItems.isEmpty || page >= totalPages) return items;
+      page++;
+    }
   }
 
   Future<http.Response> post(Uri uri, Object body) {
