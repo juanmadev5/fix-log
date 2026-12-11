@@ -225,7 +225,13 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI(options => options.SwaggerEndpoint("../openapi/v1.json", "API v1"));
 }
 
-app.UseHttpsRedirection();
+// Off where the API only listens on HTTP (Docker Compose, the http launch profile) or sits
+// behind a TLS-terminating proxy: there is no HTTPS port to redirect to, and the middleware
+// would only log a warning on every request.
+if (app.Configuration.GetValue("UseHttpsRedirection", true))
+{
+    app.UseHttpsRedirection();
+}
 
 app.UseCors();
 
