@@ -22,10 +22,34 @@ void main() {
     auth.logout();
     expect((await auth.login(email, 'Password123!')).token, isNotEmpty);
     final customer = await customers.createCustomer('Ana', email, '12345');
-    await customers.updateCustomer(Customer(id: customer.id, name: 'Updated', email: email, phoneNumber: '67890'));
+    await customers.updateCustomer(
+      Customer(
+        id: customer.id,
+        name: 'Updated',
+        email: email,
+        phoneNumber: '67890',
+      ),
+    );
     final date = DateTime.utc(2026, 12, 11);
-    final report = await reports.createReport(customer.id, date, 'Repair', false, false, 10);
-    await reports.updateReport(Report(id: report.id, customerId: customer.id, date: date, details: 'Ready', isCompleted: true, isPaid: true, cost: 12.5));
+    final report = await reports.createReport(
+      customer.id,
+      date,
+      'Repair',
+      false,
+      false,
+      10,
+    );
+    await reports.updateReport(
+      Report(
+        id: report.id,
+        customerId: customer.id,
+        date: date,
+        details: 'Ready',
+        isCompleted: true,
+        isPaid: true,
+        cost: 12.5,
+      ),
+    );
     final saved = (await customers.fetchCustomers()).single;
     expect(saved.name, 'Updated');
     expect(saved.phoneNumber, '67890');
@@ -34,9 +58,24 @@ void main() {
     expect(saved.reports.single.isPaid, isTrue);
     expect((await reports.fetchReports()).single.details, 'Ready');
     final expense = await expenses.createExpense('Part', 'Cable', 2.5, 2);
-    await expenses.updateExpense(Expense(id: expense.id, title: 'Parts', details: 'Cable', price: 3.5, quantity: 3));
+    await expenses.updateExpense(
+      Expense(
+        id: expense.id,
+        title: 'Parts',
+        details: 'Cable',
+        price: 3.5,
+        quantity: 3,
+      ),
+    );
     expect((await expenses.fetchExpenses()).single.total, 10.5);
-    await expectLater(customers.createCustomer('Ana', email, ''), throwsA(isA<AppException>().having((e) => e.statusCode, 'status', 422).having((e) => e.fieldErrors.single.field, 'field', 'phone_number')));
+    await expectLater(
+      customers.createCustomer('Ana', email, ''),
+      throwsA(
+        isA<AppException>()
+            .having((e) => e.statusCode, 'status', 422)
+            .having((e) => e.fieldErrors.single.field, 'field', 'phone_number'),
+      ),
+    );
     await reports.deleteReport(report.id);
     await expenses.deleteExpense(expense.id);
     await customers.deleteCustomer(customer.id);
@@ -44,6 +83,9 @@ void main() {
     expect(await expenses.fetchExpenses(), isEmpty);
     expect(await customers.fetchCustomers(), isEmpty);
     auth.logout();
-    await expectLater(customers.fetchCustomers(), throwsA(isA<AppException>().having((e) => e.statusCode, 'status', 401)));
+    await expectLater(
+      customers.fetchCustomers(),
+      throwsA(isA<AppException>().having((e) => e.statusCode, 'status', 401)),
+    );
   });
 }
