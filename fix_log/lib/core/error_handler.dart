@@ -28,6 +28,7 @@ String friendlyError(AppException error) {
   return switch (statusCode) {
     401 => AppStrings.sessionExpired,
     403 => AppStrings.forbiddenAction,
+    429 => AppStrings.tooManyRequests,
     _ => error.message.isNotEmpty ? error.message : AppStrings.unexpectedError,
   };
 }
