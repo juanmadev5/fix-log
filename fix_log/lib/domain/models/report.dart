@@ -32,7 +32,7 @@ class Report {
   Map<String, dynamic> toJson() {
     return {
       'customer_id': customerId,
-      'date': date.toIso8601String(),
+      'date': date.toUtc().toIso8601String(),
       'details': details,
       'is_completed': isCompleted,
       'is_paid': isPaid,

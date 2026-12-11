@@ -33,7 +33,7 @@ class ReportRemoteDataSourceHttp implements ReportRemoteDataSource {
     final uri = Uri.parse('$fixLogApiBaseUrl$reportsPath');
     final response = await _client.post(uri, {
       'customer_id': customerId,
-      'date': date.toIso8601String(),
+      'date': date.toUtc().toIso8601String(),
       'details': details,
       'is_completed': isCompleted,
       'is_paid': isPaid,
