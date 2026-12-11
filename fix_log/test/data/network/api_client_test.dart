@@ -69,4 +69,30 @@ void main() {
       });
     });
   });
+
+  group('given a previous response carried a correlation id', () {
+    group('when sending the next request', () {
+      test('then does not reuse that correlation id', () async {
+        // Given
+        final sentCorrelationIds = <String?>[];
+        final client = ApiClient(
+          client: MockClient((request) async {
+            sentCorrelationIds.add(request.headers['X-Correlation-Id']);
+            return http.Response(
+              '{}',
+              200,
+              headers: {'x-correlation-id': 'from-server'},
+            );
+          }),
+        );
+        await client.get(listUri);
+
+        // When
+        await client.get(listUri);
+
+        // Then
+        expect(sentCorrelationIds, [null, null]);
+      });
+    });
+  });
 }

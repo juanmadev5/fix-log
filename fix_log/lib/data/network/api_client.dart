@@ -14,7 +14,6 @@ class ApiClient {
 
   final http.Client _client;
   String? _token;
-  String? _correlationId;
   void Function()? onUnauthorized;
 
   void setToken(String token) {
@@ -30,9 +29,6 @@ class ApiClient {
 
     if (_token != null) {
       headers['Authorization'] = 'Bearer $_token';
-    }
-    if (_correlationId != null) {
-      headers[_correlationIdHeader] = _correlationId!;
     }
 
     return headers;
@@ -100,9 +96,6 @@ class ApiClient {
   }
 
   void _validateResponse(http.Response response) {
-    final correlationId = response.headers[_correlationIdHeader.toLowerCase()];
-    if (correlationId != null) _correlationId = correlationId;
-
     if (response.statusCode < 400) return;
 
     if (response.statusCode == 401) {
@@ -125,9 +118,10 @@ class ApiClient {
       }
     } catch (_) {}
 
+    final correlationId = response.headers[_correlationIdHeader.toLowerCase()];
     appLogger.w(
       'API request failed: ${response.request?.method} ${response.request?.url} '
-      '-> ${response.statusCode} $code (correlationId: $_correlationId)',
+      '-> ${response.statusCode} $code (correlationId: $correlationId)',
     );
 
     throw AppException(
