@@ -29,6 +29,7 @@ services:
       ASPNETCORE_URLS: http://+:8080
       ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=fixlog;Username=${POSTGRES_USER:-fixlog};Password=${POSTGRES_PASSWORD:-fixlog}
       RunMigrations: "true"
+      UseHttpsRedirection: "false"
       JwtSettings__Secret: ${JWT_SECRET:-local_dev_secret_key_at_least_32_characters_long}
       JwtSettings__Issuer: fix-log-api
       JwtSettings__Audience: fix-log-api-clients

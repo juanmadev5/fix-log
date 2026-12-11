@@ -65,7 +65,7 @@ El backend tiene un proyecto ejecutable en `fix-log-api/src/Api`. Cada funcional
 Puntos clave del diseño:
 
 - **Manejo de errores centralizado**: un único `IExceptionHandler` (`GlobalExceptionHandler`) mapea cada excepción de dominio a una respuesta `ProblemDetails` (RFC 7807) con un código estable (`CUSTOMER_NOT_FOUND`, `EMAIL_ALREADY_REGISTERED`, etc.) — nunca hay `try/catch` repartido por controllers o servicios.
-- **Logging estructurado** con Serilog, y un `X-Correlation-Id` que se genera (o se reutiliza si el cliente lo manda) y se adjunta a cada línea de log de la request.
+- **Logging estructurado** con Serilog: cada evento conserva sus propiedades (`UserId`, `CustomerId`, ...) y sale por consola como una línea legible (`[hora nivel] CorrelationId origen: mensaje`). Cada request deja un único evento con método, ruta, status, duración y usuario. Un `X-Correlation-Id` se genera (o se reutiliza si el cliente lo manda) y se adjunta a cada línea de log de la request.
 - **Migraciones con DbUp**, no con EF Core Migrations — ver la sección [Migraciones](#migraciones-dbup) más abajo.
 - **Versionado de API por URL** (`/api/v1/...`).
 - **Autorización por recurso**: cada operación verifica que el recurso pertenezca al usuario autenticado antes de leerlo o modificarlo (incluyendo relaciones cruzadas, como que un reporte solo pueda apuntar a un cliente propio).

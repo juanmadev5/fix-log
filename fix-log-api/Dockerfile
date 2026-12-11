@@ -1,5 +1,9 @@
 # This stage is used when running from VS in fast mode (default for Debug configuration)
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS base
+# Npgsql probes GSSAPI on connect; without this library the runtime logs a load error at startup.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libgssapi-krb5-2 \
+    && rm -rf /var/lib/apt/lists/*
 USER $APP_UID
 WORKDIR /app
 EXPOSE 8080

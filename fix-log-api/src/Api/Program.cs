@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -30,14 +31,36 @@ using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Npgsql;
 using Serilog;
+using Serilog.Events;
+using Serilog.Extensions.Hosting;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Host.UseSerilog((context, configuration) =>
+const string applicationName = "fix-log-api";
+// Readable one-line text; :lj renders string properties without quotes. The events stay
+// structured (UserId, CustomerId, CorrelationId... are properties, not text), so a JSON or
+// log-server sink added later gets every field without touching the log calls.
+const string consoleOutputTemplate =
+    "[{Timestamp:HH:mm:ss} {Level:u3}] {CorrelationId} {SourceContext}: {Message:lj}{NewLine}{Exception}";
+
+// The overrides silence framework chatter that UseSerilogRequestLogging already summarizes
+// in a single event per request; a "Serilog" configuration section can still override them.
+builder.Host.UseSerilog((context, services, configuration) =>
     configuration
+        .MinimumLevel.Information()
+        .MinimumLevel.Override("Microsoft.AspNetCore", LogEventLevel.Warning)
+        .MinimumLevel.Override("Microsoft.EntityFrameworkCore", LogEventLevel.Warning)
         .ReadFrom.Configuration(context.Configuration)
+        .ReadFrom.Services(services)
         .Enrich.FromLogContext()
-        .WriteTo.Console());
+        .Enrich.WithProperty("Application", applicationName)
+        .WriteTo.Console(outputTemplate: consoleOutputTemplate));
+
+// UseSerilog's DiagnosticContext binds properties through the static Log.Logger, which another
+// host in the same process resets on dispose (Log.CloseAndFlush), silently dropping them.
+// Bind it to this host's logger instead, so request enrichment such as UserId always lands.
+builder.Services.AddSingleton(services => new DiagnosticContext(services.GetRequiredService<Serilog.ILogger>()));
+builder.Services.AddSingleton<IDiagnosticContext>(services => services.GetRequiredService<DiagnosticContext>());
 
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
@@ -146,26 +169,29 @@ if (app.Configuration.GetValue<bool>("RunMigrations"))
         lockCommand.ExecuteNonQuery();
     }
 
+    var loggerFactory = app.Services.GetRequiredService<ILoggerFactory>();
+    var migrationLogger = loggerFactory.CreateLogger("FixLog.Api.Migrations");
+
     try
     {
-        Log.Information("Applying pending database migrations");
+        migrationLogger.LogInformation("Applying pending database migrations");
 
         var upgrader = DeployChanges.To
             .PostgresqlDatabase(connectionString)
             .WithScriptsEmbeddedInAssembly(typeof(AppDbContext).Assembly)
             .WithTransactionPerScript()
-            .LogToConsole()
+            .LogTo(loggerFactory)
             .Build();
 
         var result = upgrader.PerformUpgrade();
 
         if (!result.Successful)
         {
-            Log.Error(result.Error, "Database migration failed");
+            migrationLogger.LogError(result.Error, "Database migration failed");
             throw new InvalidOperationException("DbUp migration failed", result.Error);
         }
 
-        Log.Information("Database migrations applied successfully");
+        migrationLogger.LogInformation("Database migrations applied successfully");
     }
     finally
     {
@@ -175,6 +201,22 @@ if (app.Configuration.GetValue<bool>("RunMigrations"))
 }
 
 app.UseMiddleware<CorrelationIdMiddleware>();
+// After the correlation middleware so the request event carries its CorrelationId, and before
+// the exception handler so it records the final status code of handled errors.
+app.UseSerilogRequestLogging(options =>
+{
+    // Without an explicit logger the middleware writes through the static Log.Logger, which
+    // belongs to whichever host was built last in the process (e.g. parallel test hosts).
+    options.Logger = app.Services.GetRequiredService<Serilog.ILogger>();
+    options.MessageTemplate = "HTTP {RequestMethod} {RequestPath} responded {StatusCode} in {Elapsed:0} ms";
+    options.EnrichDiagnosticContext = (diagnosticContext, httpContext) =>
+    {
+        if (int.TryParse(httpContext.User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+        {
+            diagnosticContext.Set("UserId", userId);
+        }
+    };
+});
 app.UseExceptionHandler();
 
 if (app.Environment.IsDevelopment())
@@ -183,7 +225,13 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI(options => options.SwaggerEndpoint("../openapi/v1.json", "API v1"));
 }
 
-app.UseHttpsRedirection();
+// Off where the API only listens on HTTP (Docker Compose, the http launch profile) or sits
+// behind a TLS-terminating proxy: there is no HTTPS port to redirect to, and the middleware
+// would only log a warning on every request.
+if (app.Configuration.GetValue("UseHttpsRedirection", true))
+{
+    app.UseHttpsRedirection();
+}
 
 app.UseCors();
 
