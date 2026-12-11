@@ -87,7 +87,7 @@ tests/Api.Tests/Features/Orders/Cancel/CancelOrderTests.cs
 ```
 
 
-The current solution still has Api, Application, Domain and Infrastructure projects. The layout above guides new and migrated features. Preserve the published routes, payloads and migration history when moving an operation.
+The API and its test project both group operations by feature.
 
 ## Configuration & secrets
 
@@ -111,7 +111,7 @@ Exposed via **Controllers** (`[ApiController]` + attribute routing) — never Mi
 
 - `JsonNamingPolicy.SnakeCaseLower` is the global `PropertyNamingPolicy` via `AddControllers().AddJsonOptions(...)` in `Program.cs`. DTO properties stay PascalCase in C# — the naming policy converts them at the wire boundary.
 - This only covers the MVC request/response body. It does **not** cover query-string parameter binding (`[FromQuery]` binds by the literal C# parameter name) and it is **not** automatically used by a raw `HttpResponse.WriteAsJsonAsync(...)` call outside the controller pipeline — see [error-handling.md](error-handling.md#backend-aspnet-core) for why `GlobalExceptionHandler` has to pass the same `JsonSerializerOptions` explicitly. Any new place that writes JSON outside a controller action needs the same explicit wiring.
-- It also does **not** drive the generated OpenAPI schema (`/openapi/v1.json`, the Scalar UI) — per Microsoft's own docs, MVC's `JsonOptions` has "no" influence on OpenAPI schema generation; only `Microsoft.AspNetCore.Http.Json.JsonOptions` does. `Program.cs` configures that one too (`builder.Services.Configure<Microsoft.AspNetCore.Http.Json.JsonOptions>(...)`, same `PropertyNamingPolicy` and enum converter), specifically so the published API docs describe the same `snake_case` contract the API actually speaks instead of a stale camelCase one. Keep both configured together — there's no single config surface for all three (body, OpenAPI schema, raw `WriteAsJsonAsync`) in ASP.NET Core.
+- It also does **not** drive the generated OpenAPI schema (`/openapi/v1.json`, the Swagger UI) — per Microsoft's own docs, MVC's `JsonOptions` has "no" influence on OpenAPI schema generation; only `Microsoft.AspNetCore.Http.Json.JsonOptions` does. `Program.cs` configures that one too (`builder.Services.Configure<Microsoft.AspNetCore.Http.Json.JsonOptions>(...)`, same `PropertyNamingPolicy` and enum converter), specifically so the published API docs describe the same `snake_case` contract the API actually speaks instead of a stale camelCase one. Keep both configured together — there's no single config surface for all three (body, OpenAPI schema, raw `WriteAsJsonAsync`) in ASP.NET Core.
 - Query params that aren't already snake_case in their C# parameter name get an explicit `[FromQuery(Name = "page_size")]` (see the three list endpoints) rather than renaming the C# parameter itself.
 - Enums serialized as strings (`JsonStringEnumConverter`), never raw ints — already correct in this codebase.
 - Pagination query params: `page` (1-based, default `1`), `page_size` (default `20`, max `100`).
@@ -144,7 +144,7 @@ Each operation defines its own request and response DTOs for HTTP bodies. Map ex
 **Every endpoint must be documented via OpenAPI.**
 
 - **`Microsoft.AspNetCore.OpenApi`** (`AddOpenApi()` / `app.MapOpenApi()`) generates the document.
-- Use Swagger UI (`Swashbuckle.AspNetCore.SwaggerUI`) at `/swagger`. Configure `app.UseSwaggerUI(options => options.SwaggerEndpoint("../openapi/v1.json", "API v1"))` alongside `MapOpenApi()`. The current application still serves Scalar at `/scalar/v1`.
+- Use Swagger UI (`Swashbuckle.AspNetCore.SwaggerUI`) at `/swagger`. Configure `app.UseSwaggerUI(options => options.SwaggerEndpoint("../openapi/v1.json", "API v1"))` alongside `MapOpenApi()`.
 - XML doc comments (`/// <summary>`) on every action, plus `[ProducesResponseType]` for every status the action can actually return:
 
 ```csharp
@@ -163,23 +163,23 @@ public async Task<IActionResult> Create(CreateReportRequest request) { ... }
 
 **Every endpoint is versioned via the URL path (`/api/v1/...`).**
 
-- Put the major version directly in the controller route, e.g. `[Route("api/v1/report")]`. Existing controllers resolve v1 through Asp.Versioning. Keep their public URLs compatible.
+- Put the major version directly in the controller route, e.g. `[Route("api/v1/report")]`.
 
 - Additive changes (new optional field, new endpoint) ship on the existing version. A breaking change (removed/renamed field, changed status code/semantics) bumps the major segment (`v1` → `v2`), keeping `v1` alive until clients migrate.
 
 ## Authentication & authorization
 
 - ASP.NET Core's own built-in middleware: `Microsoft.AspNetCore.Authentication.JwtBearer` for token validation, policy-based `[Authorize]`. No custom auth scheme.
-- This app issues its own JWTs (`AuthService` + `JwtSettings`), hashed with BCrypt (`BcryptSettings`) — there is no external identity provider.
+- This app issues its own JWTs (`JwtIssuer` + `JwtSettings`), hashed with BCrypt (`BcryptSettings`) — there is no external identity provider.
 - **Per-resource authorization on every operation**: every read/write checks the resource belongs to the authenticated user — including cross-entity relations (a `Report` can only reference a `Customer` the same user owns). This is the app's core security invariant; treat any new endpoint missing this check as a blocking review finding.
 
 ## Data access
 
-- **EF Core** as ORM/query layer only — entity configuration via **Fluent API** (`IEntityTypeConfiguration<T>` in `Infrastructure/Data/Configurations/`), never data annotations. Table/column naming follows Postgres `snake_case`, configured explicitly.
+- **EF Core** as ORM/query layer only — entity configuration via **Fluent API** (`IEntityTypeConfiguration<T>` in `src/Api/Features/`), never data annotations. Table/column naming follows Postgres `snake_case`, configured explicitly.
 - **Schema changes never go through `dotnet ef migrations`.** **DbUp** with hand-written, versioned SQL scripts is mandatory:
-  - Scripts live in `fix-log-api/src/Infrastructure/db/migration/`, named `V{number}__{description}.sql`, zero-padded, strictly sequential.
+  - Scripts live in `fix-log-api/src/Api/db/migration/`, named `V{number}__{description}.sql`, zero-padded, strictly sequential.
   - **A script that's already shipped is never edited** — a later schema change is a new script.
-  - Embedded as assembly resources in `Infrastructure.csproj`, applied at startup gated by `RunMigrations`, wrapped in a Postgres advisory lock (already implemented in `Program.cs` with key `851201`) so concurrent replicas don't race.
+  - Embedded as assembly resources in `Api.csproj`, applied at startup gated by `RunMigrations`, wrapped in a Postgres advisory lock (already implemented in `Program.cs` with key `851201`) so concurrent replicas don't race.
   - EF Core's Fluent API configuration describes the schema the SQL scripts already created — it never generates one.
 
 ### Transactions in feature operations
@@ -197,7 +197,7 @@ No cache is in use yet. If one is introduced: **Redis** (`Microsoft.Extensions.C
 
 ## Validation
 
-**FluentValidation**, one validator per request/command, decoupled from the DTO itself (`Application/Validators/`).
+**FluentValidation**, one validator per request/command, decoupled from the DTO itself (`src/Api/Features/`).
 
 ## Request flow
 

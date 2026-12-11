@@ -1,0 +1,5 @@
+root = true
+
+[*.cs]
+dotnet_diagnostic.IDE0005.severity = warning
+dotnet_sort_system_directives_first = true

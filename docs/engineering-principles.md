@@ -31,7 +31,7 @@ Rules that apply to every part of this repository, backend and frontend alike. [
 
 - Duplication is a defect, not a style preference. If the same logic (not just similar-looking code) appears more than once, extract it.
 - DRY applies to logic and business rules, not to superficial structural similarity. Don't force an abstraction over code that merely looks alike but represents different concerns.
-- The pagination envelope, its default/max page size, and its query-param names are a single shared type in `Application` (backend) — never redefined per feature. See [backend-architecture](backend-architecture.md#pagination--filtering).
+- The pagination envelope, its default/max page size, and its query-param names are a single shared type in `Shared/Pagination/` (backend) — never redefined per feature. See [backend-architecture](backend-architecture.md#pagination--filtering).
 
 ## SOLID
 

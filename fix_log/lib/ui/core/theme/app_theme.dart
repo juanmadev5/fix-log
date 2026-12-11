@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 abstract final class AppTheme {
@@ -9,7 +9,6 @@ abstract final class AppTheme {
 
   static ThemeData _build(Brightness brightness) {
     final isDark = brightness == Brightness.dark;
-    final base = ThemeData(brightness: brightness);
     final colorScheme = ColorScheme.fromSeed(
       seedColor: _seed,
       brightness: brightness,
@@ -27,7 +26,7 @@ abstract final class AppTheme {
       useMaterial3: true,
       brightness: brightness,
       colorScheme: colorScheme,
-      textTheme: GoogleFonts.interTextTheme(base.textTheme),
+      fontFamily: GoogleFonts.inter().fontFamily,
       navigationBarTheme: NavigationBarThemeData(
         height: 64,
         labelTextStyle: WidgetStateProperty.resolveWith((states) {

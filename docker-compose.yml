@@ -1,7 +1,6 @@
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: fixlog-postgres
     environment:
       POSTGRES_DB: fixlog
       POSTGRES_USER: ${POSTGRES_USER:-fixlog}
@@ -20,7 +19,6 @@ services:
     build:
       context: ./fix-log-api
       dockerfile: Dockerfile
-    container_name: fixlog-api
     depends_on:
       postgres:
         condition: service_healthy

@@ -19,5 +19,5 @@ Content-Type: application/json
 }
 
 ### List customers (requires a token from Login above)
-GET {{fix_log_api_HostAddress}}/api/v1/customer?page=1&pageSize=20
+GET {{fix_log_api_HostAddress}}/api/v1/customer?page=1&page_size=20
 Authorization: Bearer {{token}}

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Caps content width on tablet/desktop-sized viewports so lists and forms
 /// don't stretch edge-to-edge, while leaving phone-sized layouts untouched.

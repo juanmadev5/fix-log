@@ -12,6 +12,4 @@ Decision rule for when a project needs a `Dockerfile` and when it needs a `docke
 
 ## docker-compose.yml
 
-- **Only when the project has more than one runnable service of its own** — a backend + frontend, multiple backends, multiple frontends, etc. Purpose: `docker compose up` from the project root brings up every one of the project's *own* services in one shot, purely to make local execution easier.
-- **Only the project's own services go in it.** Never infrastructure the project depends on but doesn't own (database, cache, auth provider, etc.) — those are assumed to already be running elsewhere, and the project's own services connect to them the same way they would if run directly on the host.
-- A project with a single runnable service doesn't need one — there's nothing to orchestrate together.
+The root Compose file is the supported local development environment for FixLog. Run `docker compose up --build -d` to start the API and its PostgreSQL database. The API waits for the database health check and applies its embedded DbUp scripts on startup. Keep local database data in the named volume across container restarts. The native Flutter client runs separately.

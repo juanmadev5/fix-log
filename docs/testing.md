@@ -29,18 +29,16 @@ How a test is written once it's warranted — *when* a test is mandatory is in [
 
 ```csharp
 [Fact]
-public async Task Given_ReportBelongsToAnotherUser_When_GetById_Then_ThrowsNotFoundAppException()
+public void Given_PageSizeAboveMaximum_When_Normalizing_Then_ClampsToMaximum()
 {
     // Given
-    var repositoryMock = new Mock<IReportRepository>();
-    repositoryMock.Setup(r => r.GetByIdAsync(reportId, otherUserId)).ReturnsAsync((Report?)null);
-    var sut = new ReportService(repositoryMock.Object, customerRepositoryMock.Object);
+    var requestedSize = PaginationDefaults.MaxPageSize + 1;
 
     // When
-    var act = () => sut.GetByIdAsync(reportId, otherUserId);
+    var (_, size) = PaginationDefaults.Normalize(1, requestedSize);
 
     // Then
-    await Assert.ThrowsAsync<NotFoundAppException>(act);
+    Assert.Equal(PaginationDefaults.MaxPageSize, size);
 }
 ```
 

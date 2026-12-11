@@ -1,14 +1,27 @@
-using Asp.Versioning;
-using Asp.Versioning.ApiExplorer;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using DbUp;
-using fix_log_api.Api.Middleware;
-using fix_log_api.Application.Interfaces;
-using fix_log_api.Application.Options;
-using fix_log_api.Application.Services;
-using fix_log_api.Application.Validators;
-using fix_log_api.Domain.Interfaces;
-using fix_log_api.Infrastructure.Data;
-using fix_log_api.Infrastructure.Data.Repositories;
+using FixLog.Api.Features.Auth;
+using FixLog.Api.Features.Auth.Login;
+using FixLog.Api.Features.Auth.Register;
+using FixLog.Api.Features.Customers.Create;
+using FixLog.Api.Features.Customers.Delete;
+using FixLog.Api.Features.Customers.Edit;
+using FixLog.Api.Features.Customers.GetAll;
+using FixLog.Api.Features.Customers.GetById;
+using FixLog.Api.Features.Expenses.Create;
+using FixLog.Api.Features.Expenses.Delete;
+using FixLog.Api.Features.Expenses.Edit;
+using FixLog.Api.Features.Expenses.GetAll;
+using FixLog.Api.Features.Expenses.GetById;
+using FixLog.Api.Features.Reports.Create;
+using FixLog.Api.Features.Reports.Delete;
+using FixLog.Api.Features.Reports.Edit;
+using FixLog.Api.Features.Reports.GetAll;
+using FixLog.Api.Features.Reports.GetById;
+using FixLog.Api.Middleware;
+using FixLog.Api.Persistence;
 using FluentValidation;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.RateLimiting;
@@ -16,12 +29,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Npgsql;
-using Scalar.AspNetCore;
 using Serilog;
-using System.Text;
-using System.Text.Json;
-using System.Text.Json.Serialization;
-using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -43,28 +51,14 @@ builder.Services.AddControllers().AddJsonOptions(options =>
 // MVC's JsonOptions above only governs controller request/response bodies - it has no effect on
 // the generated OpenAPI schema. The schema is driven by this separate options object instead
 // (also what a bare HttpResponse.WriteAsJsonAsync falls back to), so it needs the same policy
-// or the Scalar/OpenAPI docs describe a camelCase contract while the API actually speaks snake_case.
+// or the OpenAPI docs describe a camelCase contract while the API actually speaks snake_case.
 builder.Services.Configure<Microsoft.AspNetCore.Http.Json.JsonOptions>(options =>
 {
     options.SerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower;
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
 });
 
-var defaultApiVersion = new ApiVersion(1);
-
-builder.Services.AddApiVersioning(options =>
-{
-    options.DefaultApiVersion = defaultApiVersion;
-    options.ReportApiVersions = true;
-    options.ApiVersionReader = new UrlSegmentApiVersionReader();
-})
-    .AddMvc()
-    .AddApiExplorer(options =>
-    {
-        options.SubstituteApiVersionInUrl = true;
-        options.GroupNameFormat = "'v'VVV";
-    })
-    .AddOpenApi();
+builder.Services.AddOpenApi("v1");
 
 builder.Services.AddRateLimiter(options =>
 {
@@ -95,17 +89,27 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(connectionString));
 
-builder.Services.AddScoped<ICustomerRepository, CustomerRepository>();
-builder.Services.AddScoped<IExpenseRepository, ExpenseRepository>();
-builder.Services.AddScoped<IReportRepository, ReportRepository>();
-builder.Services.AddScoped<IUserRepository, UserRepository>();
 
-builder.Services.AddScoped<ICustomerService, CustomerService>();
-builder.Services.AddScoped<IExpenseService, ExpenseService>();
-builder.Services.AddScoped<IReportService, ReportService>();
-builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<CreateCustomer>();
+builder.Services.AddScoped<DeleteCustomer>();
+builder.Services.AddScoped<UpdateCustomer>();
+builder.Services.AddScoped<ListCustomers>();
+builder.Services.AddScoped<GetCustomer>();
+builder.Services.AddScoped<CreateExpense>();
+builder.Services.AddScoped<DeleteExpense>();
+builder.Services.AddScoped<UpdateExpense>();
+builder.Services.AddScoped<ListExpenses>();
+builder.Services.AddScoped<GetExpense>();
+builder.Services.AddScoped<CreateReport>();
+builder.Services.AddScoped<DeleteReport>();
+builder.Services.AddScoped<UpdateReport>();
+builder.Services.AddScoped<ListReports>();
+builder.Services.AddScoped<GetReport>();
+builder.Services.AddScoped<RegisterAccount>();
+builder.Services.AddScoped<LoginAccount>();
+builder.Services.AddScoped<JwtIssuer>();
 
-builder.Services.AddValidatorsFromAssemblyContaining<RegisterDtoValidator>();
+builder.Services.AddValidatorsFromAssemblyContaining<RegisterRequestValidator>();
 
 builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection(JwtSettings.SectionName));
 builder.Services.Configure<BcryptSettings>(builder.Configuration.GetSection(BcryptSettings.SectionName));
@@ -175,19 +179,8 @@ app.UseExceptionHandler();
 
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi().WithDocumentPerVersion();
-
-    var apiVersionDescriptions = app.Services.GetRequiredService<IApiVersionDescriptionProvider>().ApiVersionDescriptions;
-    app.MapScalarApiReference(options =>
-    {
-        foreach (var description in apiVersionDescriptions)
-        {
-            options.AddDocument(
-                description.GroupName,
-                $"v{description.ApiVersion.MajorVersion}",
-                routePattern: $"/openapi/{description.GroupName}.json");
-        }
-    });
+    app.MapOpenApi();
+    app.UseSwaggerUI(options => options.SwaggerEndpoint("../openapi/v1.json", "API v1"));
 }
 
 app.UseHttpsRedirection();
@@ -202,3 +195,5 @@ app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
+
+public partial class Program;

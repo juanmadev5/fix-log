@@ -12,6 +12,8 @@ Curated index of this stack's official documentation — consult these first. Se
 
 ## Flutter
 
+- Material widgets: <https://pub.dev/packages/material_ui>
+
 - Official app architecture guide (MVVM, dependency injection, design patterns): <https://docs.flutter.dev/app-architecture>
 - State management overview and options: <https://docs.flutter.dev/data-and-backend/state-mgmt/options>
 - Testing overview (unit, widget, integration tests): <https://docs.flutter.dev/testing/overview>

@@ -34,15 +34,6 @@ Curated index of this stack's official documentation — consult these first. On
 
 - Swagger UI middleware for ASP.NET Core: <https://github.com/domaindrivendev/Swashbuckle.AspNetCore#swashbuckleaspnetcoreswaggerui>
 
-## Scalar (current implementation)
-
-- ASP.NET Core integration: <https://guides.scalar.com/scalar/scalar-api-references/net-integration>
-
-## Asp.Versioning
-
-- Getting started: <https://dotnet.github.io/aspnet-api-versioning/getting-started.html>
-- URL path/segment versioning for MVC controllers: <https://dotnet.github.io/aspnet-api-versioning/aspnet-core/how-to/version-by-url.html>
-
 ## FluentValidation
 
 - Official documentation home: <https://docs.fluentvalidation.net/en/latest/>

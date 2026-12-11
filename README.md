@@ -4,7 +4,7 @@ Aplicación de gestión para técnicos y prestadores de servicios. Permite regis
 
 El repositorio contiene dos proyectos independientes:
 
-- **`fix-log-api/`** — backend ASP.NET Core 10, siguiendo Clean Architecture.
+- **`fix-log-api/`** — backend ASP.NET Core 10, siguiendo arquitectura vertical por funcionalidad.
 - **`fix_log/`** — frontend Flutter (Windows, Linux, Android, iOS), siguiendo la arquitectura UI/Domain/Data (MVVM).
 
 ## Screenshots
@@ -42,10 +42,10 @@ El repositorio contiene dos proyectos independientes:
 
 | Capa     | Tecnología                                                |
 | -------- | ---------------------------------------------------------- |
-| Backend  | ASP.NET Core 10 (Clean Architecture), EF Core, PostgreSQL |
+| Backend  | ASP.NET Core 10 (arquitectura vertical por funcionalidad), EF Core, PostgreSQL |
 | Frontend | Flutter 3, flutter_bloc (Cubit), GetIt, go_router         |
 | Auth     | JWT + BCrypt                                              |
-| Docs     | Scalar UI (OpenAPI)                                       |
+| Docs     | Swagger UI (OpenAPI)                                       |
 
 ## Funcionalidades
 
@@ -58,20 +58,9 @@ El repositorio contiene dos proyectos independientes:
 
 ## Arquitectura
 
-### Backend — Clean Architecture
+### Backend — arquitectura vertical por funcionalidad
 
-Cuatro proyectos separados, cada uno en su propio `.csproj`, con las dependencias apuntando siempre hacia adentro:
-
-```text
-Api  →  Infrastructure  →  Application  →  Domain
-```
-
-- **`Domain`** — entidades (`Customer`, `Expense`, `Report`, `User`), interfaces de repositorio y excepciones de dominio (`NotFoundAppException`, `ConflictAppException`, `InvalidCredentialsException`, `ValidationFailedException`). Sin ninguna dependencia de framework ni de paquetes externos — es una biblioteca de clases pura.
-- **`Application`** — casos de uso (`AuthService`, `CustomerService`, `ExpenseService`, `ReportService`), DTOs, validadores (FluentValidation), opciones tipadas (`JwtSettings`, `BcryptSettings`) y la paginación compartida. Referencia solo `Domain`.
-- **`Infrastructure`** — `AppDbContext`, configuraciones Fluent API de EF Core, implementaciones de los repositorios y los scripts de migración DbUp embebidos. Referencia `Application` y `Domain`.
-- **`Api`** — el único proyecto ejecutable/publicable: controllers, `Program.cs` (composición de dependencias), middleware (manejo global de excepciones, correlation ID) y configuración. Referencia las tres capas anteriores.
-
-Esta separación física (no solo por carpetas) es lo que hace que el sentido de las dependencias sea imposible de romper por accidente: `Domain` no puede compilar si alguien intenta hacerle referenciar Entity Framework o ASP.NET Core, porque el `.csproj` de `Domain` no tiene esas referencias.
+El backend tiene un proyecto ejecutable en `fix-log-api/src/Api`. Cada funcionalidad agrupa su controller, contratos HTTP, validadores, operaciones y acceso a datos. Los controllers reciben las operaciones por constructor. La paginación, las excepciones y el contexto de EF Core se comparten entre funcionalidades.
 
 Puntos clave del diseño:
 
@@ -106,34 +95,20 @@ Puntos clave del diseño:
 
 ```text
 fix-log/
-├── docker-compose.yml     # Levanta la API + su Postgres con un solo comando
-├── .env.example           # Variables opcionales para personalizar el compose
+├── docker-compose.yml     # API y PostgreSQL para desarrollo local
+├── .env.example           # Opciones del entorno de desarrollo
 ├── assets/                # Screenshots de este README
 ├── fix-log-api/           # Backend ASP.NET Core
 │   ├── fix-log-api.slnx
 │   ├── Dockerfile
-│   └── src/
-│       ├── Domain/
-│       │   ├── Entities/
-│       │   ├── Interfaces/
-│       │   └── Exceptions/
-│       ├── Application/
-│       │   ├── DTOs/
-│       │   ├── Interfaces/
-│       │   ├── Services/
-│       │   ├── Validators/
-│       │   ├── Options/
-│       │   └── Common/
-│       ├── Infrastructure/
-│       │   └── Data/
-│       │       ├── Configurations/
-│       │       └── Repositories/
-│       │   (db/migration/ — scripts SQL de DbUp)
-│       └── Api/
-│           ├── Controllers/
-│           ├── Middleware/
-│           └── Program.cs
-├── fix-log-api.Tests/      # Tests unitarios (xUnit + Moq)
+│   ├── tests/Api.Tests/    # xUnit y PostgreSQL con Testcontainers
+│   └── src/Api/
+│       ├── Features/      # Auth, Customers, Expenses y Reports
+│       ├── Middleware/
+│       ├── Persistence/   # AppDbContext
+│       ├── Shared/        # HTTP, errores y paginación
+│       ├── db/migration/  # Scripts SQL de DbUp
+│       └── Program.cs
 └── fix_log/                # App Flutter
     └── lib/
         ├── core/            # DI (GetIt), router, logger, error boundary
@@ -155,103 +130,29 @@ fix-log/
 
 ## Levantar el proyecto
 
-### Backend con Docker Compose (recomendado)
+### Backend con Docker Compose
 
-Levanta la API y su propia base PostgreSQL con un solo comando — no necesita nada instalado más que Docker:
+Desde la raíz, ejecutá `docker compose up --build -d`. Compose inicia PostgreSQL 16, espera a que esté listo y arranca la API, que aplica las migraciones. Abrí http://localhost:5167/swagger. Para detener ambos servicios y conservar los datos, ejecutá `docker compose down`.
 
-```bash
-docker compose up --build -d
-```
+Los puertos y credenciales de desarrollo se pueden personalizar copiando [.env.example](.env.example) a `.env`. El puerto local de PostgreSQL es 5433 y el de la API es 5167 por defecto.
 
-La API queda disponible en `http://localhost:5167` y aplica las migraciones automáticamente al arrancar. Para pararlo:
+### Backend sin Compose
 
-```bash
-docker compose down       # conserva los datos
-docker compose down -v    # borra también el volumen de Postgres
-```
+Requiere .NET SDK 10 y PostgreSQL 16. Configurá la conexión y la firma JWT siguiendo la [guía de la API](fix-log-api/README.md). Desde `fix-log-api/`, ejecutá `dotnet run --project src/Api --launch-profile http`. La API escucha en `http://localhost:5167`.
 
-El compose ya trae valores por defecto para desarrollo local (usuario, contraseña y secret de JWT). Si querés cambiarlos, o si el puerto `5433` de Postgres choca con otra instancia que ya tengas corriendo en tu máquina, copiá `.env.example` a `.env` y ajustá lo que necesites:
-
-```bash
-cp .env.example .env
-```
-
-### Backend sin Docker
-
-**Requisitos:** [.NET 10 SDK](https://dotnet.microsoft.com/download), PostgreSQL corriendo en `localhost:5432`.
-
-```bash
-# 1. Crear la base de datos
-docker run --name postgres -e POSTGRES_PASSWORD=admin -p 5432:5432 -d postgres:16
-
-# 2. Crear los archivos de configuración (no se trackean en git)
-```
-
-Creá `fix-log-api/src/Api/appsettings.Development.json`:
-
-```json
-{
-  "Logging": {
-    "LogLevel": {
-      "Default": "Information",
-      "Microsoft.AspNetCore": "Warning"
-    }
-  },
-  "ConnectionStrings": {
-    "DefaultConnection": "Host=localhost;Port=5432;Database=fixlog;Username=postgres;Password=admin"
-  },
-  "RunMigrations": true,
-  "CorsSettings": {
-    "AllowedOrigins": ["http://localhost:3000"]
-  }
-}
-```
-
-Y `fix-log-api/src/Api/appsettings.json`:
-
-```json
-{
-  "Logging": {
-    "LogLevel": {
-      "Default": "Information",
-      "Microsoft.AspNetCore": "Warning"
-    }
-  },
-  "AllowedHosts": "*",
-  "JwtSettings": {
-    "Secret": "<clave_secreta_de_al_menos_32_caracteres>",
-    "Issuer": "fix-log-api",
-    "Audience": "fix-log-api-clients",
-    "ExpiryMinutes": 60
-  },
-  "BcryptSettings": {
-    "WorkFactor": 12
-  },
-  "CorsSettings": {
-    "AllowedOrigins": []
-  }
-}
-```
-
-> El `Secret` debe tener al menos 32 caracteres. En producción se configura vía variables de entorno, nunca hardcodeado en el archivo.
-
-```bash
-# 3. Correr la API (aplica las migraciones DbUp pendientes al arrancar)
-cd fix-log-api
-dotnet run --project src/Api
-```
+Para empaquetar la API, ejecutá `docker build -t fix-log-api fix-log-api` desde la raíz. El contenedor escucha en el puerto 8080 y recibe la conexión a PostgreSQL y los ajustes JWT mediante variables de entorno.
 
 ### Migraciones (DbUp)
 
-El schema de la base de datos se gestiona con **DbUp**, no con EF Core Migrations. Los scripts SQL versionados viven en `fix-log-api/src/Infrastructure/db/migration/` (`V001__*.sql`, `V002__*.sql`, ...) y se embeben en el assembly de `Infrastructure` al compilar.
+El schema de la base de datos se gestiona con **DbUp**, no con EF Core Migrations. Los scripts SQL versionados viven en `fix-log-api/src/Api/db/migration/` (`V001__*.sql`, `V002__*.sql`, ...) y se embeben en el assembly de la API al compilar.
 
-- Con `RunMigrations: true` (ya seteado tanto en el compose como en la plantilla de arriba), la app aplica los scripts pendientes al arrancar, protegido por un advisory lock de Postgres.
+- Con `RunMigrations: true`, la app aplica los scripts pendientes al arrancar, protegido por un advisory lock de Postgres.
 - Para un cambio de schema: crear `V00N__descripcion.sql` con el siguiente número secuencial. Un script ya aplicado/mergeado **nunca se edita** — un cambio posterior es un script nuevo.
-- El mapeo de EF Core (Fluent API, en `Infrastructure/Data/Configurations/`) describe el schema que los scripts ya crearon, nunca lo genera. Una tabla o columna nueva necesita el script SQL y la configuración Fluent en el mismo cambio.
+- El mapeo de EF Core (Fluent API, en la carpeta de cada funcionalidad) describe el schema que los scripts ya crearon, nunca lo genera. Una tabla o columna nueva necesita el script SQL y la configuración Fluent en el mismo cambio.
 
 ### Frontend
 
-**Requisitos:** Flutter 3.x SDK.
+**Requisitos:** Flutter 3.47 o posterior y Dart 3.13 o posterior.
 
 ```bash
 cd fix_log
@@ -267,12 +168,16 @@ flutter run --dart-define=API_BASE_URL=http://192.168.x.x:5167/api/v1
 
 > En el emulador de Android, la app usa `10.0.2.2` por defecto para alcanzar el `localhost` del host.
 
+## Verificación
+
+Desde `fix-log-api/`, ejecutá `dotnet build`, `dotnet format --verify-no-changes` y `dotnet test` con Docker activo. Desde `fix_log/`, ejecutá `dart format --output=none --set-exit-if-changed lib test`, `flutter analyze` y `flutter test`.
+
 ## Documentación interactiva de la API
 
-Con el backend corriendo, la UI de Scalar está disponible en:
+Con el backend corriendo, la UI de Swagger está disponible en:
 
 ```
-http://localhost:5167/scalar/v1
+http://localhost:5167/swagger
 ```
 
 Genera la documentación a partir del OpenAPI real de los 4 controllers (rutas, parámetros, respuestas posibles por código de estado).
