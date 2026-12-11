@@ -16,6 +16,7 @@ Creá `fix-log-api/src/Api/appsettings.Development.json`:
     "DefaultConnection": "Host=localhost;Port=5432;Database=fixlog;Username=postgres;Password=<password>"
   },
   "RunMigrations": true,
+  "UseHttpsRedirection": false,
   "CorsSettings": {
     "AllowedOrigins": ["http://localhost:3000"]
   }
