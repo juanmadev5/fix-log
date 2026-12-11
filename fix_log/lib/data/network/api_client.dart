@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -10,9 +11,11 @@ import 'api_constants.dart';
 const _correlationIdHeader = 'X-Correlation-Id';
 
 class ApiClient {
-  ApiClient({http.Client? client}) : _client = client ?? http.Client();
+  ApiClient({http.Client? client, this._requestTimeout = defaultRequestTimeout})
+    : _client = client ?? http.Client();
 
   final http.Client _client;
+  final Duration _requestTimeout;
   String? _token;
   void Function()? onUnauthorized;
 
@@ -82,7 +85,10 @@ class ApiClient {
   Future<http.Response> _send(Future<http.Response> Function() request) async {
     final http.Response response;
     try {
-      response = await request();
+      response = await request().timeout(_requestTimeout);
+    } on TimeoutException {
+      appLogger.w('Network request timed out after $_requestTimeout');
+      throw const AppException('Request timed out', code: 'TIMEOUT');
     } on SocketException catch (error) {
       appLogger.w('Network request failed: no connection ($error)');
       throw const AppException('No network connection', code: 'NETWORK_ERROR');

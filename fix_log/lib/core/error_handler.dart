@@ -3,6 +3,7 @@ import '../ui/core/strings.dart';
 
 const _messagesByCode = {
   'NETWORK_ERROR': AppStrings.noConnection,
+  'TIMEOUT': AppStrings.requestTimeout,
   'EMAIL_ALREADY_REGISTERED': AppStrings.emailAlreadyRegistered,
   'INVALID_CREDENTIALS': AppStrings.invalidCredentials,
   'VALIDATION_FAILED': AppStrings.validationFailed,

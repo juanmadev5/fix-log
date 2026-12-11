@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -5,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 import 'package:fix_log/data/network/api_client.dart';
+import 'package:fix_log/domain/exceptions/app_exception.dart';
 
 http.Response _page(List<int> ids, int page, int totalPages) {
   return http.Response(
@@ -66,6 +68,27 @@ void main() {
         // Then
         expect(requests, 1);
         expect(items, isEmpty);
+      });
+    });
+  });
+
+  group('given a server that does not answer in time', () {
+    group('when sending a request', () {
+      test('then throws a TIMEOUT AppException', () async {
+        // Given
+        final client = ApiClient(
+          client: MockClient((_) => Completer<http.Response>().future),
+          requestTimeout: const Duration(milliseconds: 10),
+        );
+
+        // When
+        final request = client.get(listUri);
+
+        // Then
+        await expectLater(
+          request,
+          throwsA(isA<AppException>().having((e) => e.code, 'code', 'TIMEOUT')),
+        );
       });
     });
   });

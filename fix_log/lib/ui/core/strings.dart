@@ -96,6 +96,8 @@ class AppStrings {
   static const forbiddenAction = 'No tienes permiso para esta acción.';
   static const noConnection =
       'Sin conexión. Verifica tu red e inténtalo de nuevo.';
+  static const requestTimeout =
+      'El servidor tardó demasiado en responder. Inténtalo de nuevo.';
   static const unexpectedError =
       'Ocurrió un error inesperado. Inténtalo de nuevo.';
   static const emailAlreadyRegistered =
