@@ -61,4 +61,7 @@ A task usually matches several rows: read all of them.
 
 ## Deliberate deviations
 
-_None yet. Only the developer authorizes a departure from `docs/conventions/base/`; record it here with the reason._
+Only the developer authorizes a departure from `docs/conventions/base/`; record it here with the reason.
+
+- **`docker-compose.yml` starts the API and its PostgreSQL**, although [docker.md](docs/conventions/base/00-global/docker.md) allows Compose only for several own services and never for infrastructure. Reason: `docker compose up` must bring up everything the API needs. When the API needs another service, add it there too.
+- **`fix_log/test/compose_verification_test.dart` runs against the real API**, although the tests under `test/` mirror `lib/`. Reason: it checks that the app and the API Compose starts work together. It is skipped when the API isn't running. Don't remove it; keep it up to date with the API.
