@@ -1,0 +1,23 @@
+@fix_log_api_HostAddress = http://localhost:5167
+
+### Register
+POST {{fix_log_api_HostAddress}}/api/v1/users
+Content-Type: application/json
+
+{
+  "email": "demo@example.com",
+  "password": "password123"
+}
+
+### Log in
+POST {{fix_log_api_HostAddress}}/api/v1/access-tokens
+Content-Type: application/json
+
+{
+  "email": "demo@example.com",
+  "password": "password123"
+}
+
+### List customers (requires a token from Log in above)
+GET {{fix_log_api_HostAddress}}/api/v1/customers?page=1&pageSize=20
+Authorization: Bearer {{token}}

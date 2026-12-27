@@ -1,31 +1,29 @@
-# This stage is used when running from VS in fast mode (default for Debug configuration)
+# Used by Visual Studio in fast mode (Debug) and as the base of the final image.
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS base
 # Npgsql probes GSSAPI on connect; without this library the runtime logs a load error at startup.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends libgssapi-krb5-2 \
     && rm -rf /var/lib/apt/lists/*
-USER $APP_UID
 WORKDIR /app
+# The rolling log files are written here by the unprivileged user.
+RUN mkdir logs && chown $APP_UID logs
+USER $APP_UID
 EXPOSE 8080
 EXPOSE 8081
 
-
-# This stage is used to build the service project
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:11.0.101 AS build
 ARG BUILD_CONFIGURATION=Release
-WORKDIR /src
-COPY ["src/Api/Api.csproj", "src/Api/"]
-RUN dotnet restore "src/Api/Api.csproj"
+WORKDIR /repo
+COPY ["global.json", "Directory.Build.props", ".editorconfig", "./"]
+COPY ["src/Api.csproj", "src/packages.lock.json", "src/"]
+RUN dotnet restore "src/Api.csproj" --locked-mode
 COPY src src
-WORKDIR "/src/src/Api"
-RUN dotnet build "Api.csproj" -c $BUILD_CONFIGURATION -o /app/build
+COPY db db
 
-# This stage is used to publish the service project to be copied to the final stage
 FROM build AS publish
 ARG BUILD_CONFIGURATION=Release
-RUN dotnet publish "Api.csproj" -c $BUILD_CONFIGURATION -o /app/publish /p:UseAppHost=false
+RUN dotnet publish "src/Api.csproj" -c $BUILD_CONFIGURATION -o /app/publish --no-restore /p:UseAppHost=false
 
-# This stage is used in production or when running from VS in regular mode (default when not using the Debug configuration)
 FROM base AS final
 WORKDIR /app
 COPY --from=publish /app/publish .

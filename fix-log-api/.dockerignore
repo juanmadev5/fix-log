@@ -10,7 +10,6 @@
 **/.vscode
 **/*.*proj.user
 **/*.dbmdl
-**/appsettings.json
 **/appsettings.*.json
 **/*.jfm
 **/azds.yaml
@@ -20,6 +19,7 @@
 **/Dockerfile*
 **/node_modules
 **/npm-debug.log
+**/logs
 **/obj
 **/secrets.dev.yaml
 **/values.dev.yaml
