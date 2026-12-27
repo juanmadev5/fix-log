@@ -1,0 +1,35 @@
+{
+  "commit": "cd07ac7df62aff71b1beafe73bd7d71c5686d2ee",
+  "stacks": [
+    "flutter",
+    "aspnet-core"
+  ],
+  "restApi": true,
+  "files": {
+    "00-global/architecture-principles.md": "22e61dba3bc57404a1cb2f6bebed4c3f2a09a9fe87fd1fbf1594393f6342bb78",
+    "00-global/engineering-principles.md": "26888b2d88b74260c586dc53d35bc099569449dfc0f7afcb8b5bc992897f2d27",
+    "00-global/code-review.md": "f774f3ae834cce90086b3f1fb06f6e81edcdbb0431502a8700ce46cb1e430270",
+    "00-global/testing-principles.md": "753480d4d9a5006580069ccd29bd883aba697de285bca2df693144d3de64464c",
+    "00-global/error-handling-principles.md": "5f35422e9343a0d9994399cb52facadde4e781740e421d9c902730cf7275474b",
+    "00-global/sources-policy.md": "931823ea8f901ccd706ef227dd758af089cf54314eded558b1b83385a09e468d",
+    "00-global/git-conventions.md": "9bcb826c9a60b791bed22b4cd2eb84f0c8faf447a76e422b923c093a853309a0",
+    "00-global/dependency-management.md": "d8b8ae412fa1580e2d2e9723893f7db92ce4c2b1c68186c7d926e7286346b258",
+    "00-global/docker.md": "db60e8668c64f46c72eb6c7228a4cb9da8f25c27686b1a8bf7a7fd4cbcb08dee",
+    "00-global/readme-conventions.md": "d0a2b81dc2ce6279150e1c0315973c37f863298a48109197000c7e0529a73a75",
+    "00-global/responsive-design.md": "3b81c4cba6f56c0afc0198d6c9c2c5c925aef80b6e56c84752145e7264ca9ae7",
+    "03-backend/architecture.md": "22730a5db58b74550f6260a8ed6e7f1f84008b460732b2882967126217cbb878",
+    "03-backend/backend-conventions.md": "873f724c8b75ea7506b4aaffef6636ef8d8f938443c403b7166ffd361cfdb9cd",
+    "03-backend/rest-api-design.md": "3a96406dcdd7c504486150d95e72a339d70f03bd8f158d30f66a9b4ecec66afc",
+    "01-mobile/flutter/flutter.md": "3af99ed94de1cfec4855c7fd95d71617080cbdd53272fb457ab759a9933265f9",
+    "01-mobile/flutter/testing.md": "f3d7efc0f7105e1fb8aad0e7297e4dc5170e13c39f221c4561bdc54326f8e5e7",
+    "01-mobile/flutter/error-handling.md": "e3622892dfcfe6a0b1e0254d13899374c029b155f9db5b1131a2323f141b8970",
+    "01-mobile/flutter/code-review.md": "1f0809c5441a625264441dc08c055faaad923ad95d9e630db85238c985d6ec42",
+    "01-mobile/flutter/sources.md": "555cdc91f61b10ceee0e53938efe936b1f2eb1ce210e0ddd420468ea4dd368c4",
+    "03-backend/aspnet-core/aspnet-core.md": "b4e79dd7b7653b807ba7c475a8b9fd21688900d6617b1272b22fb19d5b0542aa",
+    "03-backend/aspnet-core/testing.md": "cd4052771c84b502a3486cbf707d469fc4acf2c00fabbff34f7187977d46c574",
+    "03-backend/aspnet-core/error-handling.md": "47ef3c943f434e5c9c926946e969275acd3c9bd4c7fb1cc6bc5ac72e2e7400e1",
+    "03-backend/aspnet-core/code-review.md": "c79f941e563d2f1750a0511e596bc6f0a8a28a0ab2d7198988a056e88b92c983",
+    "03-backend/aspnet-core/sources.md": "f4deb853af70c1ed5019fd23e8a70cfc674047e394a73ee299f8607c0922a245"
+  },
+  "agentsBlock": "431e9b01e623374cfbb0152dc8766e1741d8e2fe14dad80848437cc93af31326"
+}
