@@ -1,5 +1,5 @@
 {
-  "commit": "cd07ac7df62aff71b1beafe73bd7d71c5686d2ee",
+  "commit": "375f56c856457a5bf37c146f0f6947e638c49a6c",
   "stacks": [
     "flutter",
     "aspnet-core"
@@ -19,7 +19,7 @@
     "00-global/responsive-design.md": "3b81c4cba6f56c0afc0198d6c9c2c5c925aef80b6e56c84752145e7264ca9ae7",
     "03-backend/architecture.md": "22730a5db58b74550f6260a8ed6e7f1f84008b460732b2882967126217cbb878",
     "03-backend/backend-conventions.md": "873f724c8b75ea7506b4aaffef6636ef8d8f938443c403b7166ffd361cfdb9cd",
-    "03-backend/rest-api-design.md": "3a96406dcdd7c504486150d95e72a339d70f03bd8f158d30f66a9b4ecec66afc",
+    "03-backend/rest-api-design.md": "3c716dbb074e39fc7fd2f89d019404d6a7adca67699d8ccd31b71ed6d8dd0508",
     "01-mobile/flutter/flutter.md": "3af99ed94de1cfec4855c7fd95d71617080cbdd53272fb457ab759a9933265f9",
     "01-mobile/flutter/testing.md": "f3d7efc0f7105e1fb8aad0e7297e4dc5170e13c39f221c4561bdc54326f8e5e7",
     "01-mobile/flutter/error-handling.md": "e3622892dfcfe6a0b1e0254d13899374c029b155f9db5b1131a2323f141b8970",
