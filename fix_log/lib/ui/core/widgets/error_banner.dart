@@ -1,9 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
-class ErrorBanner extends StatelessWidget {
-  const ErrorBanner({super.key, required this.message});
+import '../../../domain/models/app_exceptions.dart';
+import '../strings.dart';
+import '../theme/app_dimensions.dart';
 
-  final String message;
+class ErrorBanner extends StatelessWidget {
+  const ErrorBanner({super.key, required this.exception});
+
+  final AppException exception;
 
   @override
   Widget build(BuildContext context) {
@@ -11,25 +15,28 @@ class ErrorBanner extends StatelessWidget {
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppDimensions.cardPadding,
+        vertical: AppDimensions.spacingLg,
+      ),
       decoration: BoxDecoration(
         color: colorScheme.errorContainer,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(AppDimensions.radiusBanner),
       ),
       child: Row(
         children: [
           Icon(
             Icons.error_outline,
             color: colorScheme.onErrorContainer,
-            size: 16,
+            size: AppDimensions.iconSm,
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppDimensions.spacingMd),
           Expanded(
             child: Text(
-              message,
+              AppStrings.describeError(exception),
               style: TextStyle(
                 color: colorScheme.onErrorContainer,
-                fontSize: 13,
+                fontSize: AppDimensions.fontBanner,
               ),
             ),
           ),

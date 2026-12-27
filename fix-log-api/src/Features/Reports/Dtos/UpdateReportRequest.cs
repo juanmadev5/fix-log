@@ -1,0 +1,4 @@
+namespace FixLog.Api.Features.Reports.Dtos;
+
+public sealed record UpdateReportRequest(int CustomerId, DateTime Date, string Details, bool IsCompleted, bool IsPaid, decimal Cost)
+    : ReportRequest(CustomerId, Date, Details, IsCompleted, IsPaid, Cost);

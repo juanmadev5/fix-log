@@ -1,20 +1,26 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../theme/app_dimensions.dart';
+
 /// Caps content width on tablet/desktop-sized viewports so lists and forms
 /// don't stretch edge-to-edge, while leaving phone-sized layouts untouched.
 class ResponsiveBody extends StatelessWidget {
-  const ResponsiveBody({super.key, required this.child, this.maxWidth = 700});
+  const ResponsiveBody({
+    super.key,
+    required this.child,
+    required this.maxWidth,
+  });
 
   final Widget child;
   final double maxWidth;
 
-  static const _tabletBreakpoint = 600.0;
-
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
-      builder: (context, constraints) {
-        if (constraints.maxWidth < _tabletBreakpoint) return child;
+      builder: (_, constraints) {
+        if (constraints.maxWidth < AppDimensions.tabletBreakpoint) {
+          return child;
+        }
 
         return Align(
           alignment: Alignment.topCenter,
