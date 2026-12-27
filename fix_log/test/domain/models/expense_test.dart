@@ -1,13 +1,12 @@
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:fix_log/domain/models/expense.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('given an expense with a price and quantity', () {
     group('when computing the total', () {
       test('then multiplies price by quantity', () {
         // Given
-        final expense = Expense(
+        const expense = Expense(
           id: 1,
           title: 'Gasolina',
           details: 'Combustible',

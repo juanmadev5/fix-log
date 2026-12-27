@@ -6,10 +6,12 @@ TestResults/
 *.coverage
 *.coveragexml
 
-# Local secrets (real values — see README.md for the template)
-fix-log-api/src/Api/appsettings.json
-fix-log-api/src/Api/appsettings.Development.json
+# Local secrets (real values — see fix-log-api/README.md for the template)
+appsettings.*.json
 .env
+
+# API log files
+logs/
 *.user
 *.suo
 .vs/

@@ -1,47 +1,42 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../theme/app_dimensions.dart';
+
 class AppButton extends StatelessWidget {
   const AppButton({
     super.key,
     required this.label,
     required this.onPressed,
     this.isLoading = false,
-    this.icon,
-    this.expanded = true,
   });
 
   final String label;
-  final VoidCallback? onPressed;
+  final VoidCallback onPressed;
   final bool isLoading;
-  final IconData? icon;
-  final bool expanded;
 
   @override
   Widget build(BuildContext context) {
-    final onPrimary = Theme.of(context).colorScheme.onPrimary;
-
-    Widget child = isLoading
-        ? SizedBox(
-            height: 18,
-            width: 18,
-            child: CircularProgressIndicator(strokeWidth: 2, color: onPrimary),
-          )
-        : icon != null
-        ? Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 18),
-              const SizedBox(width: 8),
-              Text(label),
-            ],
-          )
-        : Text(label);
-
-    final button = ElevatedButton(
-      onPressed: isLoading ? null : onPressed,
-      child: child,
+    return SizedBox(
+      width: double.infinity,
+      child: ElevatedButton(
+        onPressed: isLoading ? null : onPressed,
+        child: isLoading ? const _ButtonProgress() : Text(label),
+      ),
     );
+  }
+}
 
-    return expanded ? SizedBox(width: double.infinity, child: button) : button;
+class _ButtonProgress extends StatelessWidget {
+  const _ButtonProgress();
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox.square(
+      dimension: AppDimensions.iconMd,
+      child: CircularProgressIndicator(
+        strokeWidth: AppDimensions.strokeStrong,
+        color: Theme.of(context).colorScheme.onPrimary,
+      ),
+    );
   }
 }

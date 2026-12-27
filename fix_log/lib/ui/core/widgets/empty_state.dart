@@ -1,16 +1,20 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../theme/app_dimensions.dart';
+
 class EmptyState extends StatelessWidget {
   const EmptyState({
     super.key,
     required this.icon,
     required this.title,
-    this.subtitle,
+    required this.subtitle,
   });
+
+  static const _badgeOpacity = 0.08;
 
   final IconData icon;
   final String title;
-  final String? subtitle;
+  final String subtitle;
 
   @override
   Widget build(BuildContext context) {
@@ -19,33 +23,35 @@ class EmptyState extends StatelessWidget {
 
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(32),
+        padding: const EdgeInsets.all(AppDimensions.spacing4xl),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              width: 72,
-              height: 72,
+              width: AppDimensions.emptyStateBadgeSize,
+              height: AppDimensions.emptyStateBadgeSize,
               decoration: BoxDecoration(
-                color: colorScheme.primary.withValues(alpha: 0.08),
+                color: colorScheme.primary.withValues(alpha: _badgeOpacity),
                 shape: BoxShape.circle,
               ),
-              child: Icon(icon, size: 32, color: colorScheme.primary),
+              child: Icon(
+                icon,
+                size: AppDimensions.iconEmptyState,
+                color: colorScheme.primary,
+              ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppDimensions.spacingXl),
             Text(
               title,
               style: textTheme.titleMedium,
               textAlign: TextAlign.center,
             ),
-            if (subtitle != null) ...[
-              const SizedBox(height: 6),
-              Text(
-                subtitle!,
-                style: textTheme.bodyMedium,
-                textAlign: TextAlign.center,
-              ),
-            ],
+            const SizedBox(height: AppDimensions.spacingSm),
+            Text(
+              subtitle,
+              style: textTheme.bodyMedium,
+              textAlign: TextAlign.center,
+            ),
           ],
         ),
       ),

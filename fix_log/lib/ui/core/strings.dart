@@ -1,10 +1,15 @@
-class AppStrings {
+import '../../domain/models/app_exceptions.dart';
+
+abstract final class AppStrings {
   static const cancel = 'Cancelar';
   static const edit = 'Editar';
   static const delete = 'Eliminar';
   static const newLabel = 'Nuevo';
   static const update = 'Actualizar';
   static const required = 'Requerido';
+  static const total = 'Total';
+  static String guaranies(String amount) => 'Gs. $amount';
+  static String quantityOf(int quantity) => 'x$quantity';
   static const cannotBeUndone = 'Esta acción no se puede deshacer.';
 
   static const appTitle = 'Fix Log';
@@ -76,7 +81,9 @@ class AppStrings {
   static const unpaid = 'Sin pagar';
   static const editReport = 'Editar reporte';
   static const newReport = 'Nuevo reporte';
+  static const customer = 'Cliente';
   static const selectCustomer = 'Seleccionar cliente';
+  static const loadingCustomers = 'Cargando clientes…';
   static const selectACustomer = 'Selecciona un cliente';
   static const workDetails = 'Detalles del trabajo';
   static const workCostInGs = 'Costo del trabajo (Gs.)';
@@ -91,25 +98,72 @@ class AppStrings {
   static const searchCustomerHint = 'Buscar por nombre, email o teléfono…';
   static const noResults = 'Sin resultados';
 
-  static const serverErrorFallback = 'Error del servidor. Inténtalo más tarde.';
-  static const sessionExpired = 'Sesión expirada. Inicia sesión de nuevo.';
-  static const forbiddenAction = 'No tienes permiso para esta acción.';
-  static const noConnection =
-      'Sin conexión. Verifica tu red e inténtalo de nuevo.';
-  static const requestTimeout =
-      'El servidor tardó demasiado en responder. Inténtalo de nuevo.';
-  static const tooManyRequests =
-      'Demasiados intentos. Espera un momento e inténtalo de nuevo.';
-  static const unexpectedError =
-      'Ocurrió un error inesperado. Inténtalo de nuevo.';
-  static const emailAlreadyRegistered =
-      'Ya existe una cuenta con ese correo electrónico.';
-  static const invalidCredentials =
-      'El correo o la contraseña son incorrectos.';
-  static const validationFailed = 'Revisá los datos ingresados.';
-  static const customerNotFound = 'El cliente no fue encontrado.';
-  static const expenseNotFound = 'El gasto no fue encontrado.';
-  static const reportNotFound = 'El reporte no fue encontrado.';
   static const unexpectedErrorFallback =
       'Algo salió mal. Reinicia la aplicación.';
+  static const unexpectedError =
+      'Ocurrió un error inesperado. Inténtalo de nuevo.';
+
+  /// Message of each error code, from the API or from the app itself.
+  static const errorMessages = {
+    'NETWORK_UNAVAILABLE':
+        'Sin conexión. Verifica tu red e inténtalo de nuevo.',
+    'REQUEST_TIMEOUT':
+        'El servidor tardó demasiado en responder. Inténtalo de nuevo.',
+    'VALIDATION_FAILED': 'Revisa los datos ingresados.',
+    'INVALID_CREDENTIALS': 'El correo o la contraseña son incorrectos.',
+    'EMAIL_ALREADY_REGISTERED':
+        'Ya existe una cuenta con ese correo electrónico.',
+    'USER_NOT_FOUND': 'El usuario no fue encontrado.',
+    'CUSTOMER_NOT_FOUND': 'El cliente no fue encontrado.',
+    'EXPENSE_NOT_FOUND': 'El gasto no fue encontrado.',
+    'REPORT_NOT_FOUND': 'El reporte no fue encontrado.',
+    'MALFORMED_REQUEST': unexpectedError,
+    'AUTHENTICATION_REQUIRED': 'Sesión expirada. Inicia sesión de nuevo.',
+    'ACCESS_DENIED': 'No tienes permiso para esta acción.',
+    'RESOURCE_NOT_FOUND': 'El recurso solicitado no existe.',
+    'METHOD_NOT_ALLOWED': unexpectedError,
+    'UNSUPPORTED_MEDIA_TYPE': unexpectedError,
+    'TOO_MANY_REQUESTS':
+        'Demasiados intentos. Espera un momento e inténtalo de nuevo.',
+    'REQUEST_REJECTED': unexpectedError,
+    'INTERNAL_SERVER_ERROR': 'Error del servidor. Inténtalo más tarde.',
+  };
+
+  /// Message of each rule a field can break.
+  static const fieldErrorMessages = {
+    'REQUIRED': 'es obligatorio',
+    'INVALID_EMAIL': 'no es un correo válido',
+    'TOO_SHORT': 'es demasiado corto',
+    'TOO_LONG': 'es demasiado largo',
+    'OUT_OF_RANGE': 'está fuera del rango permitido',
+    'INVALID_VALUE': 'no es válido',
+  };
+
+  static const _fieldLabels = {
+    'name': fullName,
+    'email': email,
+    'password': password,
+    'phoneNumber': phoneNumber,
+    'title': title,
+    'details': details,
+    'price': priceInGs,
+    'quantity': quantity,
+    'customerId': customer,
+    'cost': workCostInGs,
+  };
+
+  /// Explains [exception] to the user, with one line per invalid field.
+  static String describeError(AppException exception) {
+    final message = errorMessages[exception.code] ?? unexpectedError;
+    if (exception is! ValidationException) return message;
+
+    final fieldLines = exception.fieldErrorCodes.entries.map((fieldError) {
+      final label = _fieldLabels[fieldError.key] ?? fieldError.key;
+      final reason =
+          fieldErrorMessages[fieldError.value] ??
+          fieldErrorMessages['INVALID_VALUE'];
+      return '$label: $reason';
+    });
+    return [message, ...fieldLines].join('\n');
+  }
 }

@@ -1,5 +1,5 @@
 name: fix_log
-description: "Clientes, reportes y gastos para técnicos."
+description: "Customers, reports, and expenses for technicians."
 
 publish_to: 'none'
 
@@ -7,13 +7,12 @@ version: 1.0.0+1
 
 environment:
   sdk: ^3.13.0
-  flutter: ">=3.47.0"
+  flutter: 3.50.4
 
 dependencies:
   flutter:
     sdk: flutter
 
-  http: ^1.1.0
   google_fonts: ^6.2.1
   shared_preferences: ^2.3.2
   window_manager: ^0.4.3
@@ -22,6 +21,7 @@ dependencies:
   go_router: ^17.3.0
   logger: ^2.5.0
   material_ui: ^1.13.0
+  dio: ^5.11.1
 
 dev_dependencies:
   flutter_test:
